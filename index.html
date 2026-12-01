@@ -1,0 +1,2648 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart E-Pokayoke Control System — ระบบบันทึกและติดตามสถานะ Pokayoke ออนไลน์</title>
+  <style>
+    /* =====================================================================
+       1. RESET & BASE STYLES (100% Self-Contained, Zero External CDN)
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --navy-900: #0f172a;
+      --navy-800: #1e293b;
+      --navy-700: #334155;
+      --blue-600: #2563eb;
+      --blue-700: #1d4ed8;
+      --blue-50: #eff6ff;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-500: #64748b;
+      --slate-700: #334155;
+      --slate-900: #0f172a;
+      --green-600: #16a34a;
+      --green-50: #f0fdf4;
+      --green-border: #86efac;
+      --red-600: #dc2626;
+      --red-50: #fef2f2;
+      --red-border: #fca5a5;
+      --amber-600: #d97706;
+      --amber-50: #fffbeb;
+      --amber-border: #fcd34d;
+      --sky-600: #0284c7;
+      --sky-50: #f0f9ff;
+      --sky-border: #7dd3fc;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+    }
+
+    body {
+      font-family: "Sarabun", "Tahoma", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--slate-100);
+      color: var(--slate-900);
+      line-height: 1.5;
+      font-size: 15px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* =====================================================================
+       2. HEADER & NAVIGATION TABS
+       ===================================================================== */
+    .app-header {
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-800) 100%);
+      color: #ffffff;
+      padding: 16px 20px 0 20px;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: var(--blue-600);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: bold;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: #ffffff;
+    }
+
+    .brand-subtitle {
+      font-size: 12.5px;
+      color: #93c5fd;
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      background-color: #22c55e;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 0;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 8px 8px 0 0;
+    }
+
+    .tab-btn.active {
+      color: #ffffff;
+      border-bottom-color: #3b82f6;
+      background: rgba(59, 130, 246, 0.15);
+      border-radius: 8px 8px 0 0;
+    }
+
+    .badge-pill {
+      background: #f59e0b;
+      color: #0f172a;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .badge-pill.ok {
+      background: #22c55e;
+      color: #ffffff;
+    }
+
+    /* =====================================================================
+       3. MAIN CONTAINER & CARDS
+       ===================================================================== */
+    .main-container {
+      max-width: 1280px;
+      width: 100%;
+      margin: 20px auto;
+      padding: 0 16px 40px 16px;
+      flex: 1;
+    }
+
+    .view-section {
+      display: none;
+    }
+    .view-section.active {
+      display: block;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy-900);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =====================================================================
+       4. FORM CONTROLS & BUTTONS
+       ===================================================================== */
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--slate-700);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--slate-300);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--slate-900);
+      background-color: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--blue-600);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      font-size: 13.5px;
+      font-weight: 700;
+      font-family: inherit;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--blue-600);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--blue-700);
+    }
+
+    .btn-success {
+      background: var(--green-600);
+      color: #ffffff;
+    }
+    .btn-success:hover {
+      background: #15803d;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      border-color: var(--slate-300);
+      color: var(--slate-700);
+    }
+    .btn-outline:hover {
+      background: var(--slate-50);
+      border-color: var(--slate-500);
+    }
+
+    .btn-danger-outline {
+      background: #ffffff;
+      border-color: var(--red-border);
+      color: var(--red-600);
+    }
+    .btn-danger-outline:hover {
+      background: var(--red-50);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+
+    /* =====================================================================
+       5. SUMMARY STATS STRIP
+       ===================================================================== */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-500);
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    /* =====================================================================
+       6. CHECKLIST TABLE & STATUS BUTTONS
+       ===================================================================== */
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    table.data-table th {
+      background: var(--navy-800);
+      color: #ffffff;
+      font-weight: 700;
+      padding: 11px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--slate-200);
+      vertical-align: middle;
+    }
+
+    table.data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table tr:hover td {
+      background-color: #f8fafc;
+    }
+
+    .status-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .st-btn {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1.5px solid var(--slate-300);
+      background: #ffffff;
+      color: var(--slate-700);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.12s ease;
+    }
+
+    .st-btn:hover {
+      border-color: var(--slate-500);
+    }
+
+    .st-btn.active-normal {
+      background: var(--green-600);
+      border-color: var(--green-600);
+      color: #ffffff;
+    }
+
+    .st-btn.active-abnormal {
+      background: var(--red-600);
+      border-color: var(--red-600);
+      color: #ffffff;
+    }
+
+    .st-btn.active-mo {
+      background: #f59e0b;
+      border-color: #d97706;
+      color: #0f172a;
+    }
+
+    .st-btn.active-fixed {
+      background: var(--sky-600);
+      border-color: var(--sky-600);
+      color: #ffffff;
+    }
+
+    .row-abnormal td {
+      background-color: #fef2f2 !important;
+    }
+
+    .row-mo td {
+      background-color: #fffbeb !important;
+    }
+
+    .submit-bar {
+      margin-top: 16px;
+      padding: 14px 16px;
+      background: var(--blue-50);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* =====================================================================
+       7. BADGES & TAGS
+       ===================================================================== */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tag-normal { background: var(--green-50); color: var(--green-600); border: 1px solid var(--green-border); }
+    .tag-abnormal { background: var(--red-50); color: var(--red-600); border: 1px solid var(--red-border); }
+    .tag-mo { background: var(--amber-50); color: var(--amber-600); border: 1px solid var(--amber-border); }
+    .tag-fixed { background: var(--sky-50); color: var(--sky-600); border: 1px solid var(--sky-border); }
+
+    /* =====================================================================
+       8. AUDIT STANDARD FORM MATRIX (FM-Record POKAYOKE)
+       ===================================================================== */
+    .audit-sheet {
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      padding: 16px;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+
+    .audit-header-box {
+      border: 1.5px solid #0f172a;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .audit-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      font-size: 12.5px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #cbd5e1;
+    }
+
+    table.audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    table.audit-table th,
+    table.audit-table td {
+      border: 1px solid #334155;
+      padding: 3px 4px;
+      text-align: center;
+    }
+
+    table.audit-table th {
+      background: #e2e8f0;
+      font-weight: 700;
+    }
+
+    table.audit-table td.dev-col {
+      text-align: left;
+      padding-left: 6px;
+      min-width: 210px;
+      font-weight: 600;
+    }
+
+    /* =====================================================================
+       9. MASTER LINE CARDS GRID
+       ===================================================================== */
+    .lines-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .line-card {
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .line-card-top {
+      background: var(--slate-50);
+      padding: 14px;
+      border-bottom: 1px solid var(--slate-200);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .line-device-list {
+      list-style: none;
+      padding: 10px 14px;
+      max-height: 230px;
+      overflow-y: auto;
+    }
+
+    .line-device-list li {
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--slate-200);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .line-device-list li:last-child {
+      border-bottom: none;
+    }
+
+    /* =====================================================================
+       10. MODAL & TOAST NOTIFICATION
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      max-width: 560px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--slate-200);
+    }
+
+    .modal-header {
+      background: var(--navy-900);
+      color: #ffffff;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--slate-50);
+      border-top: 1px solid var(--slate-200);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    .toast {
+      background: var(--navy-900);
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      border-left: 4px solid #3b82f6;
+      animation: slideIn 0.2s ease;
+    }
+    .toast.success { border-left-color: #22c55e; }
+    .toast.warning { border-left-color: #f59e0b; }
+    .toast.error { border-left-color: #ef4444; }
+
+    @keyframes slideIn {
+      from { transform: translateY(12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* =====================================================================
+       10.5 MOBILE LINE / MANAGER NOTIFICATION PREVIEW CARD
+       ===================================================================== */
+    .phone-alert-card {
+      background: #8cabd9;
+      border-radius: 14px;
+      padding: 14px;
+      border: 2px solid #475569;
+    }
+
+    .line-chat-header {
+      background: #242d3c;
+      color: #ffffff;
+      padding: 8px 12px;
+      border-radius: 8px 8px 0 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .line-chat-body {
+      background: #9bb7e0;
+      padding: 12px;
+      border-radius: 0 0 8px 8px;
+    }
+
+    .line-bubble {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      white-space: pre-line;
+      line-height: 1.45;
+      border-left: 4px solid #06c755;
+    }
+
+    .line-bubble.has-alert {
+      border-left-color: #dc2626;
+    }
+
+    .inline-add-bar {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--slate-50);
+      border: 1px dashed var(--slate-300);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* =====================================================================
+       11. PRINT STYLES FOR AUDIT PDF EXPORT
+       ===================================================================== */
+    @media print {
+      .app-header, .no-print, .toast-container {
+        display: none !important;
+      }
+      body {
+        background: #ffffff;
+      }
+      .main-container {
+        margin: 0;
+        padding: 0;
+        max-width: 100%;
+      }
+      .card {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+      }
+      .audit-sheet {
+        border: 1.5px solid #000000;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       TOP HEADER & NAVIGATION TABS
+       ======================================================================= -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand-box">
+          <div class="brand-icon">🛡️</div>
+          <div>
+            <div class="brand-title">Smart E-Pokayoke Control System</div>
+            <div class="brand-subtitle">ระบบบันทึกและติดตามสถานะอุปกรณ์ Pokayoke ออนไลน์ (Lean Paperless Project)</div>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+          <button type="button" class="btn btn-sm" style="background: #06c755; color: #ffffff;" onclick="switchTab('notify')">
+            🔔 แจ้งเตือนหัวหน้าแผนก (<span id="badge-notify-count">0</span>)
+          </button>
+          <div class="header-status">
+            <span class="pulse-dot"></span>
+            <span>ระบบออนไลน์พร้อมใช้งาน</span>
+            <span>|</span>
+            <span id="live-clock">--:--:--</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="tab-btn active" id="tab-btn-daily" onclick="switchTab('daily')">
+          📋 1. บันทึกตรวจเช็คประจำวัน (Daily Check)
+        </button>
+        <button class="tab-btn" id="tab-btn-molog" onclick="switchTab('molog')">
+          🔧 2. ติดตามงานแก้ไข / MO Log <span class="badge-pill" id="badge-open-mo">1</span>
+        </button>
+        <button class="tab-btn" id="tab-btn-audit" onclick="switchTab('audit')">
+          📊 3. สรุปผล KPI &amp; รายงาน Audit (FM-Record)
+        </button>
+        <button class="tab-btn" id="tab-btn-master" onclick="switchTab('master')">
+          🏭 4. จัดการไลน์ผลิต / อุปกรณ์ (<span id="badge-line-count">2</span> ไลน์)
+        </button>
+        <button class="tab-btn" id="tab-btn-notify" onclick="switchTab('notify')">
+          🔔 5. ตั้งค่า &amp; ประวัติแจ้งเตือนหัวหน้าแผนก
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       MAIN CONTENT CONTAINER
+       ======================================================================= -->
+  <main class="main-container">
+
+    <!-- =====================================================================
+         TAB 1: DAILY CHECK (บันทึกตรวจเช็คประจำวัน)
+         ===================================================================== -->
+    <section id="view-daily" class="view-section active">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚙️ เลือกไลน์ผลิตและรอบกะการทำงาน</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="openQuickAddItemModal()">
+              ➕ เพิ่มรายการอุปกรณ์ในไลน์นี้
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openAddLineModal()">
+              🏭 เพิ่มไลน์ผลิตใหม่ในโรงงาน
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-grid">
+          <div class="form-group">
+            <label class="form-label" for="daily-line-select">ไลน์ผลิต (Production Line)</label>
+            <select id="daily-line-select" class="form-control" onchange="onDailyContextChange()"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="daily-date-input">วันที่ตรวจสอบ (Date)</label>
+            <input type="date" id="daily-date-input" class="form-control" onchange="onDailyContextChange()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="daily-shift-select">กะการทำงาน (Shift)</label>
+            <select id="daily-shift-select" class="form-control" onchange="onDailyContextChange()">
+              <option value="01">กะ 01 (Shift 01 : 08:00 - 17:00)</option>
+              <option value="02">กะ 02 (Shift 02 : 20:00 - 05:00)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="daily-inspector-input">ผู้ตรวจสอบ / หัวหน้ากลุ่ม (Inspector)</label>
+            <input type="text" id="daily-inspector-input" class="form-control" placeholder="ระบุชื่อผู้ตรวจสอบ..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Counters -->
+      <div class="stats-strip">
+        <div class="stat-box">
+          <span class="stat-label">รายการตรวจสอบทั้งหมด</span>
+          <span class="stat-val" id="stat-total" style="color: #0f172a;">0</span>
+        </div>
+        <div class="stat-box" style="background: var(--green-50); border-color: var(--green-border);">
+          <span class="stat-label" style="color: var(--green-600);">🟢 ปกติ (Normal)</span>
+          <span class="stat-val" id="stat-normal" style="color: var(--green-600);">0</span>
+        </div>
+        <div class="stat-box" style="background: var(--red-50); border-color: var(--red-border);">
+          <span class="stat-label" style="color: var(--red-600);">🔴 ผิดปกติ (Abnormal)</span>
+          <span class="stat-val" id="stat-abnormal" style="color: var(--red-600);">0</span>
+        </div>
+        <div class="stat-box" style="background: var(--amber-50); border-color: var(--amber-border);">
+          <span class="stat-label" style="color: var(--amber-600);">🟡 แจ้ง MO เพื่อแก้ไข</span>
+          <span class="stat-val" id="stat-mo" style="color: var(--amber-600);">0</span>
+        </div>
+        <div class="stat-box" style="background: var(--sky-50); border-color: var(--sky-border);">
+          <span class="stat-label" style="color: var(--sky-600);">🔵 แก้ไขเสร็จแล้ว</span>
+          <span class="stat-val" id="stat-fixed" style="color: var(--sky-600);">0</span>
+        </div>
+      </div>
+
+      <!-- Checklist Table Card -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="checklist-line-heading">รายการตรวจสอบอุปกรณ์ Pokayoke</div>
+            <div id="checklist-dept-sub" style="font-size: 12.5px; color: var(--slate-500); margin-top: 2px;"></div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="openQuickAddItemModal()">
+              ➕ เพิ่มรายการอุปกรณ์ในไลน์นี้
+            </button>
+            <button type="button" class="btn btn-success btn-sm" onclick="markAllNormal()">
+              ⚡ เลือกปกติทั้งหมด (All Normal)
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearCurrentChecklist()">
+              🔄 ล้างค่าหน้านี้
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 60px; text-align: center;">ลำดับ</th>
+                <th>ชื่ออุปกรณ์ตรวจจับ (Pokayoke Equipment)</th>
+                <th style="min-width: 340px;">สถานะการตรวจสอบก่อนเริ่มปฏิบัติงาน</th>
+                <th style="min-width: 190px;">หมายเหตุ / เลขที่ MO</th>
+                <th style="width: 70px; text-align: center;">ลบ</th>
+              </tr>
+            </thead>
+            <tbody id="daily-checklist-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Quick Inline Add Item Bar -->
+        <div class="inline-add-bar">
+          <span style="font-size: 13px; font-weight: 700; color: var(--slate-700);">➕ เพิ่มช่องรายการอุปกรณ์ใหม่ในไลน์นี้:</span>
+          <input type="text" id="inline-new-device-name" class="form-control" style="flex: 1; min-width: 240px;"
+            placeholder="พิมพ์ชื่ออุปกรณ์ตรวจจับ เช่น Distance laser sensor. #5 SP-90 หรือ Jig 7..."
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); addDeviceInline(); }" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="addDeviceInline()">
+            + เพิ่มรายการลงตาราง
+          </button>
+        </div>
+
+        <div class="submit-bar">
+          <div>
+            <div id="submit-status-text" style="font-size: 13px; color: var(--slate-700);">
+              ℹ️ กรุณาตรวจสอบให้ครบทุกรายการและระบุชื่อหัวหน้ากลุ่มก่อนกดบันทึกยืนยัน
+            </div>
+            <div id="notify-target-hint" style="font-size: 12px; color: #15803d; font-weight: 700; margin-top: 3px;">
+              🔔 เมื่อกดบันทึก ระบบจะเด้งแจ้งเตือนสรุปผลส่งถึงหัวหน้าแผนกอัตโนมัติ
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="submitDailyCheck()">
+            ✅ บันทึกผลการตรวจสอบ &amp; แจ้งเตือนหัวหน้าแผนก
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 2: ABNORMAL & MO TRACKING LOG (ติดตามการแก้ไข / MO Log)
+         ===================================================================== -->
+    <section id="view-molog" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🔧 บันทึกรายละเอียดการเปลี่ยนแปลงอุปกรณ์ตรวจจับ (Pokayoke Change &amp; MO Log)</div>
+            <div style="font-size: 12.5px; color: var(--slate-500); margin-top: 2px;">
+              ติดตามงานแจ้งซ่อม (MO) และอัปเดตสถานะเมื่อแก้ไขเสร็จสิ้นแบบ Real-time
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <select id="mo-filter-line" class="form-control" style="width: auto;" onchange="renderMoLogTable()">
+              <option value="ALL">ทุกไลน์ผลิต (All Lines)</option>
+            </select>
+            <select id="mo-filter-status" class="form-control" style="width: auto;" onchange="renderMoLogTable()">
+              <option value="ALL">แสดงทุกสถานะ</option>
+              <option value="OPEN">ยังไม่ปิดงาน (ผิดปกติ / แจ้ง MO)</option>
+              <option value="FIXED">แก้ไขเสร็จแล้ว (Closed)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="text-align: center;">ลำดับ</th>
+                <th>วันที่ / กะ</th>
+                <th>ไลน์ผลิต</th>
+                <th>ชื่ออุปกรณ์ตรวจจับ (Pokayoke)</th>
+                <th>สาเหตุ (Cause)</th>
+                <th>วิธีการแก้ไข (Action)</th>
+                <th>เลขที่ MO</th>
+                <th>ผู้รับผิดชอบ</th>
+                <th>กำหนดเสร็จ</th>
+                <th>สถานะ</th>
+                <th style="text-align: center;">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="molog-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 3: KPI DASHBOARD & AUDIT REPORT (FM-Record POKAYOKE)
+         ===================================================================== -->
+    <section id="view-audit" class="view-section">
+      <!-- KPI Cards -->
+      <div class="stats-strip" style="margin-bottom: 18px;">
+        <div class="stat-box" style="background: #ffffff;">
+          <span class="stat-label">อัตราการตรวจเช็ค (Check Compliance)</span>
+          <span class="stat-val" id="kpi-compliance" style="color: var(--green-600);">0%</span>
+          <span id="kpi-compliance-sub" style="font-size: 11.5px; color: var(--slate-500); margin-top: 2px;">รอบวันที่เลือก</span>
+        </div>
+        <div class="stat-box" style="background: #ffffff;">
+          <span class="stat-label">อุปกรณ์ Pokayoke ทั้งโรงงาน</span>
+          <span class="stat-val" id="kpi-devices" style="color: var(--blue-600);">31 จุด</span>
+          <span id="kpi-lines-sub" style="font-size: 11.5px; color: var(--slate-500); margin-top: 2px;">ครอบคลุม 2 ไลน์ผลิต</span>
+        </div>
+        <div class="stat-box" style="background: #ffffff;">
+          <span class="stat-label">งานค้างแก้ไข (Open Abnormal / MO)</span>
+          <span class="stat-val" id="kpi-open-mo" style="color: var(--amber-600);">1 รายการ</span>
+          <span style="font-size: 11.5px; color: var(--slate-500); margin-top: 2px;">แจ้งเตือนทันทีเมื่อพบปัญหา</span>
+        </div>
+        <div class="stat-box" style="background: #ffffff;">
+          <span class="stat-label">ลดการใช้กระดาษ (Paper Saved / ปี)</span>
+          <span class="stat-val" id="kpi-paper-saved" style="color: #0d9488;">24+ แผ่น</span>
+          <span style="font-size: 11.5px; color: var(--slate-500); margin-top: 2px;">Paperless 100% พร้อม Audit</span>
+        </div>
+      </div>
+
+      <!-- Audit Preview Controls -->
+      <div class="card no-print">
+        <div class="card-header" style="margin-bottom: 0; padding-bottom: 0; border-bottom: none;">
+          <div>
+            <div class="card-title">📄 ตัวอย่างฟอร์มมาตรฐานสำหรับ QA / Audit (FM-Record POKAYOKE)</div>
+            <div style="font-size: 12.5px; color: var(--slate-500); margin-top: 2px;">
+              เลือกไลน์และเดือนเพื่อสร้างตาราง 1–31 วันตามแบบฟอร์มมาตรฐาน TSAT-P1/ASS'Y3-P1-019-003
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <select id="audit-line-select" class="form-control" style="width: auto;" onchange="renderAuditSheet()"></select>
+            <input type="month" id="audit-month-input" class="form-control" style="width: auto;" onchange="renderAuditSheet()" />
+            <button type="button" class="btn btn-primary" onclick="window.print()">
+              🖨️ พิมพ์ / Export PDF สำหรับ Audit
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Standard Form Printable Replica -->
+      <div class="audit-sheet">
+        <div class="audit-header-box">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;">
+            <div>
+              <div style="font-size: 11px; font-weight: 700; color: var(--slate-500);">AUTOMOTIVE MANUFACTURING | PRODUCTION DEPARTMENT</div>
+              <div style="font-size: 16px; font-weight: 800;">เอกสารบันทึกการตรวจสอบประจำวัน — Pokayoke Daily Control Sheet</div>
+            </div>
+            <div style="font-size: 11.5px; background: var(--slate-100); padding: 6px 10px; border: 1px solid #94a3b8; border-radius: 4px;">
+              <div><strong>Doc No:</strong> TSAT-P1/ASS'Y3-P1-019-003</div>
+              <div><strong>Rev:</strong> 00 | <strong>Issued:</strong> 01/10/2024</div>
+            </div>
+          </div>
+          <div class="audit-meta-grid">
+            <div><strong>แผนก (Dept):</strong> <span id="sheet-dept">APRON ASSEMBLY</span></div>
+            <div><strong>ส่วน (Section):</strong> <span id="sheet-section">Assembly / Production</span></div>
+            <div><strong>Line Name:</strong> <span id="sheet-line-name" style="color: var(--blue-700); font-weight: 700;">ASSEMBLY APRON RH (060)</span></div>
+            <div><strong>เดือน / พ.ศ.:</strong> <span id="sheet-month-label" style="font-weight: 700;">พฤศจิกายน 2569</span></div>
+          </div>
+        </div>
+
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th rowspan="2" style="width: 36px;">ลำดับ</th>
+              <th rowspan="2">ชื่ออุปกรณ์ตรวจจับ (Pokayoke)</th>
+              <th rowspan="2" style="width: 32px;">กะ</th>
+              <th colspan="31">วันที่ตรวจสอบประจำเดือน (1 – 31)</th>
+            </tr>
+            <tr id="audit-days-row"></tr>
+          </thead>
+          <tbody id="audit-matrix-tbody"></tbody>
+        </table>
+
+        <div style="margin-top: 10px; padding: 8px 10px; border: 1px solid #334155; background: var(--slate-50); font-size: 11.5px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;">
+          <div style="display: flex; flex-wrap: wrap; gap: 14px;">
+            <strong>สัญลักษณ์และการลงบันทึก:</strong>
+            <span><strong style="color: #16a34a;">●</strong> สถานะปกติ</span>
+            <span><strong style="color: #dc2626;">▲</strong> สถานะผิดปกติ</span>
+            <span><strong style="color: #d97706;">■</strong> สถานะแจ้ง MO เพื่อแก้ไขแล้ว</span>
+            <span><strong style="color: #0284c7;">✔</strong> สถานะแก้ไขเสร็จแล้ว</span>
+          </div>
+          <div style="color: var(--slate-500);">Smart E-Pokayoke Control System (Paperless Audit Record)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 4: MASTER SETUP (จัดการไลน์ผลิต / อุปกรณ์)
+         ===================================================================== -->
+    <section id="view-master" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🏭 จัดการไลน์ผลิตและรายการอุปกรณ์ตรวจจับ (Line &amp; Equipment Master Setup)</div>
+            <div style="font-size: 12.5px; color: var(--slate-500); margin-top: 2px;">
+              สามารถเพิ่มไลน์ผลิตอื่นๆ ในโรงงาน และเพิ่ม/ลบรายการอุปกรณ์ Pokayoke ประจำแต่ละไลน์ได้ตลอดเวลา
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="openAddLineModal()">
+            ➕ เพิ่มไลน์ผลิตใหม่ (Add Production Line)
+          </button>
+        </div>
+
+        <div class="lines-grid" id="master-lines-grid"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 5: MANAGER NOTIFICATION SETTINGS & LOG (แจ้งเตือนหัวหน้าแผนก)
+         ===================================================================== -->
+    <section id="view-notify" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🔔 ตั้งค่าการแจ้งเตือนถึงหัวหน้าแผนก (Department Manager Alert Settings)</div>
+            <div style="font-size: 12.5px; color: var(--slate-500); margin-top: 2px;">
+              กำหนดชื่อหัวหน้าแผนก ช่องทางแจ้งเตือน (LINE / Email) และเงื่อนไขการส่งแจ้งเตือนอัตโนมัติเมื่อกดบันทึกผลตรวจ
+            </div>
+          </div>
+          <button type="button" class="btn btn-success btn-sm" onclick="testManagerNotification()">
+            📲 ทดสอบเด้งแจ้งเตือนหัวหน้าแผนกทันที
+          </button>
+        </div>
+
+        <form onsubmit="saveNotifySettings(event)">
+          <div class="filter-grid">
+            <div class="form-group">
+              <label class="form-label" for="cfg-mgr-name">ชื่อ-ตำแหน่ง หัวหน้าแผนกผู้รับแจ้งเตือน *</label>
+              <input type="text" id="cfg-mgr-name" class="form-control" required value="คุณสมชาย ใจดี (Manager - Apron Assembly)" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfg-channel">ช่องทางแจ้งเตือนหลัก</label>
+              <select id="cfg-channel" class="form-control">
+                <option value="LINE_EMAIL">LINE Group + Email หัวหน้าแผนก</option>
+                <option value="LINE">LINE Group / LINE Notify</option>
+                <option value="EMAIL">Email Alert</option>
+                <option value="TEAMS">Microsoft Teams</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfg-trigger">เงื่อนไขการเด้งแจ้งเตือน</label>
+              <select id="cfg-trigger" class="form-control">
+                <option value="ALWAYS">ส่งแจ้งเตือนทุกครั้งที่กดบันทึกผลตรวจ (รายกะ)</option>
+                <option value="ABNORMAL_ONLY">ส่งแจ้งเตือนเฉพาะเมื่อพบจุดผิดปกติ / แจ้ง MO</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfg-contact">อีเมลหัวหน้าแผนก / ชื่อกลุ่ม LINE</label>
+              <input type="text" id="cfg-contact" class="form-control" value="manager.apron@automotive-factory.co.th" />
+            </div>
+          </div>
+          <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+            <button type="submit" class="btn btn-primary">💾 บันทึกการตั้งค่าแจ้งเตือน</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">💾 สำรองข้อมูลและย้ายข้อมูลระหว่างเครื่อง (Backup &amp; Restore Data)</div>
+            <div style="font-size: 12.5px; color: var(--slate-500); margin-top: 2px;">
+              เหมาะสำหรับใช้งานผ่าน GitHub Pages เพื่อดาวน์โหลดไฟล์ข้อมูลเก็บไว้ หรือนำเข้าข้อมูลไปยังมือถือ/คอมพิวเตอร์เครื่องอื่น
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportBackupJson()">
+              ⬇️ ดาวน์โหลดไฟล์สำรองข้อมูล (.json)
+            </button>
+            <label class="btn btn-outline btn-sm" style="cursor: pointer; margin: 0;">
+              ⬆️ นำเข้าไฟล์ข้อมูล (.json)
+              <input type="file" accept=".json" style="display: none;" onchange="importBackupJson(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📨 ประวัติการส่งแจ้งเตือนถึงหัวหน้าแผนก (Notification History Log)</div>
+          <span style="font-size: 12.5px; color: var(--slate-500);">บันทึกทุกครั้งที่มีการส่งสรุปผลตรวจไปยังหัวหน้าแผนก</span>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 60px; text-align: center;">ลำดับ</th>
+                <th>เวลาที่ส่งแจ้งเตือน</th>
+                <th>ไลน์ผลิต / กะ</th>
+                <th>ผู้รับ (หัวหน้าแผนก)</th>
+                <th>ช่องทาง</th>
+                <th>ผลการตรวจสรุป</th>
+                <th style="text-align: center;">ดูข้อความ</th>
+              </tr>
+            </thead>
+            <tbody id="notify-log-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =======================================================================
+       MODAL 1: ABNORMAL / MO REPORT POP-UP
+       ======================================================================= -->
+  <div class="modal-backdrop" id="abnormal-modal">
+    <div class="modal-box">
+      <div class="modal-header" style="background: #991b1b;">
+        <div style="font-weight: 700; font-size: 15.5px;">🚨 บันทึกรายละเอียดความผิดปกติ / แจ้งซ่อม (MO)</div>
+        <button type="button" onclick="closeAbnormalModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+      <form onsubmit="saveAbnormalModal(event)">
+        <div class="modal-body">
+          <input type="hidden" id="ab-device-id" />
+          <div style="background: var(--red-50); border: 1px solid var(--red-border); padding: 10px 12px; border-radius: 8px;">
+            <div style="font-size: 12px; color: var(--red-600); font-weight: 700;">อุปกรณ์ที่พบปัญหา:</div>
+            <div id="ab-device-label" style="font-size: 14.5px; font-weight: 700; color: var(--slate-900); margin-top: 2px;"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">สถานะการดำเนินการปัจจุบัน *</label>
+            <select id="ab-status" class="form-control">
+              <option value="ABNORMAL">🔴 ผิดปกติ (รอแจ้งซ่อม / อยู่ระหว่างตรวจสอบ)</option>
+              <option value="MO_ISSUED">🟡 แจ้ง MO เพื่อแก้ไขแล้ว (ออกใบแจ้งซ่อมแล้ว)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">สาเหตุที่พบ (Cause) *</label>
+            <input type="text" id="ab-cause" class="form-control" required placeholder="เช่น Sensor ไม่ตรวจจับชิ้นงาน, ขายึดหลวม, สะเก็ดเชื่อมบังเลนส์..." />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">วิธีการแก้ไขเบื้องต้น (Corrective Action) *</label>
+            <input type="text" id="ab-action" class="form-control" required placeholder="เช่น ทำความสะอาดหัวเซนเซอร์, แจ้งช่าง MT ปรับตั้งระยะ..." />
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label class="form-label">เลขที่ใบแจ้งซ่อม (MO Number)</label>
+              <input type="text" id="ab-mo-no" class="form-control" placeholder="เช่น MO-2026-1105" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">ผู้รับผิดชอบ (Responsible) *</label>
+              <input type="text" id="ab-responsible" class="form-control" required value="Maintenance (MT) / PD2" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">กำหนดเสร็จ (Due Date) *</label>
+            <input type="date" id="ab-due-date" class="form-control" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeAbnormalModal()">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">💾 บันทึกและส่งเข้า MO Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL 2: ADD / EDIT PRODUCTION LINE & POKAYOKE DEVICES
+       ======================================================================= -->
+  <div class="modal-backdrop" id="line-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div id="line-modal-heading" style="font-weight: 700; font-size: 15.5px;">🏭 เพิ่มไลน์ผลิตใหม่ในโรงงาน</div>
+        <button type="button" onclick="closeLineModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+      <form onsubmit="saveProductionLine(event)">
+        <div class="modal-body">
+          <input type="hidden" id="line-form-mode" value="ADD" />
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label class="form-label">แผนก (Department) *</label>
+              <input type="text" id="line-dept-input" class="form-control" required value="APRON ASSEMBLY" placeholder="เช่น APRON ASSEMBLY" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">ส่วนงาน (Section) *</label>
+              <input type="text" id="line-section-input" class="form-control" required value="Assembly / Production" placeholder="เช่น Assembly" />
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 120px 1fr; gap: 10px;">
+            <div class="form-group">
+              <label class="form-label">รหัสไลน์ (Code) *</label>
+              <input type="text" id="line-code-input" class="form-control" required placeholder="เช่น 062" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">ชื่อไลน์ผลิต (Line Name) *</label>
+              <input type="text" id="line-name-input" class="form-control" required placeholder="เช่น FRONT SIDE MEMBER ASSY (062)" />
+            </div>
+          </div>
+
+          <div style="border-top: 1px solid var(--slate-200); padding-top: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <label class="form-label">รายการอุปกรณ์ตรวจจับ Pokayoke ประจำไลน์ *</label>
+              <button type="button" class="btn btn-success btn-sm" onclick="addDeviceFieldRow()">➕ เพิ่มอุปกรณ์</button>
+            </div>
+            <div id="device-fields-list" style="display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow-y: auto;"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeLineModal()">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">💾 บันทึกข้อมูลไลน์ผลิต</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL 3: QUICK ADD POKAYOKE ITEM TO CURRENT LINE
+       ======================================================================= -->
+  <div class="modal-backdrop" id="quick-item-modal">
+    <div class="modal-box" style="max-width: 480px;">
+      <div class="modal-header">
+        <div style="font-weight: 700; font-size: 15.5px;">➕ เพิ่มรายการอุปกรณ์ Pokayoke ในไลน์นี้</div>
+        <button type="button" onclick="closeQuickAddItemModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+      <form onsubmit="saveQuickAddItem(event)">
+        <div class="modal-body">
+          <div style="background: var(--blue-50); border: 1px solid #bfdbfe; padding: 9px 12px; border-radius: 8px; font-size: 13px;">
+            <strong>ไลน์ผลิตที่เลือก:</strong> <span id="quick-item-line-label" style="color: var(--blue-700); font-weight: 700;"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ชื่ออุปกรณ์ตรวจจับ (Pokayoke Equipment Name) *</label>
+            <input type="text" id="quick-item-name" class="form-control" required placeholder="เช่น Distance laser sensor. #5 SP-90 หรือ Checking jig #2" />
+          </div>
+          <div style="font-size: 12px; color: var(--slate-500);">
+            * รายการใหม่จะถูกเพิ่มต่อท้ายตารางตรวจเช็คทันที และอัปเดตไปยังหน้าจัดการไลน์ผลิตและแบบฟอร์ม Audit รายเดือนอัตโนมัติ
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeQuickAddItemModal()">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">➕ เพิ่มรายการอุปกรณ์</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL 4: REAL-TIME MANAGER NOTIFICATION ALERT POP-UP
+       ======================================================================= -->
+  <div class="modal-backdrop" id="manager-alert-modal">
+    <div class="modal-box" style="max-width: 540px;">
+      <div class="modal-header" id="mgr-modal-header" style="background: #15803d;">
+        <div style="font-weight: 700; font-size: 15.5px;">🔔 ส่งแจ้งเตือนถึงหัวหน้าแผนกเรียบร้อยแล้ว!</div>
+        <button type="button" onclick="closeManagerAlertModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 13px; background: var(--slate-50); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--slate-200);">
+          <div><strong>ผู้รับแจ้งเตือน:</strong> <span id="alert-mgr-target" style="color: var(--blue-700);"></span></div>
+          <div><strong>ช่องทาง:</strong> <span id="alert-mgr-channel" class="tag tag-normal"></span></div>
+        </div>
+
+        <!-- Simulated Mobile LINE / Notification Screen -->
+        <div class="phone-alert-card">
+          <div class="line-chat-header">
+            <span>📱 Smart E-Pokayoke Bot (แจ้งเตือนมือถือหัวหน้าแผนก)</span>
+            <span id="alert-time-badge">เมื่อสักครู่</span>
+          </div>
+          <div class="line-chat-body">
+            <div class="line-bubble" id="alert-message-bubble"></div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between;">
+          <button type="button" class="btn btn-success" style="flex: 1;" onclick="copyAlertMessage()">
+            📋 คัดลอกข้อความส่งเข้ากลุ่ม LINE
+          </button>
+          <a id="alert-mailto-link" href="#" class="btn btn-primary" style="flex: 1; text-decoration: none;">
+            ✉️ ส่งอีเมลแจ้งหัวหน้าแผนกทันที
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeManagerAlertModal()">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- =======================================================================
+       JAVASCRIPT LOGIC (100% VANILLA JS, NO EXTERNAL DEPENDENCIES)
+       ======================================================================= -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. MASTER DATA FROM FACTORY FM-RECORD POKAYOKE SHEETS (LINE 060 & 061)
+    // -----------------------------------------------------------------------
+    const INITIAL_LINES = {
+      "060": {
+        code: "060",
+        name: "ASSEMBLY APRON RH (060)",
+        dept: "APRON ASSEMBLY",
+        section: "Assembly / Production",
+        devices: [
+          { id: "060-01", no: 1, name: "Magazine loading jig. (Jig 1 #060)" },
+          { id: "060-02", no: 2, name: "Turntable loading jig 1. (Jig 2 #060)" },
+          { id: "060-03", no: 3, name: "Turntable loading jig 2. (Jig 3 #060)" },
+          { id: "060-04", no: 4, name: "Centering jig. (Jig 4 #060)" },
+          { id: "060-05", no: 5, name: "Sub assembly jig Arc welding. (Jig 5 A&B #060)" },
+          { id: "060-06", no: 6, name: "Main assembly jig Arc welding. (Jig 6A-C #060)" },
+          { id: "060-07", no: 7, name: "Checking stand (Sensor on stand)" },
+          { id: "060-08", no: 8, name: "Handling gripper. #1 (RB-132)" },
+          { id: "060-09", no: 9, name: "Handling gripper. #2 (RB-114)" },
+          { id: "060-10", no: 10, name: "Handling gripper. #3 (RB-116)" },
+          { id: "060-11", no: 11, name: "Handling gripper. #4 (RB-119)" },
+          { id: "060-12", no: 12, name: "Distance laser sensor. #1 SP-85" },
+          { id: "060-13", no: 13, name: "Distance laser sensor. #2 SP-78" },
+          { id: "060-14", no: 14, name: "Distance laser sensor. #3 SP-80" },
+          { id: "060-15", no: 15, name: "Distance laser sensor. #4 SP-81" }
+        ]
+      },
+      "061": {
+        code: "061",
+        name: "ASSEMBLY APRON LH (061)",
+        dept: "APRON ASSEMBLY",
+        section: "Assembly / Production",
+        devices: [
+          { id: "061-01", no: 1, name: "Magazine loading jig. (Jig 1 #061)" },
+          { id: "061-02", no: 2, name: "Turntable loading jig 1. (Jig 2 #061)" },
+          { id: "061-03", no: 3, name: "Turntable loading jig 2. (Jig 3 #061)" },
+          { id: "061-04", no: 4, name: "Centering jig. (Jig 4 #061)" },
+          { id: "061-05", no: 5, name: "Sub assembly jig Arc welding. (Jig 5 A&B #061)" },
+          { id: "061-06", no: 6, name: "Checking jig. (Jig 6 #061)" },
+          { id: "061-07", no: 7, name: "Main assembly jig Arc welding. (Jig 7 A&B #061)" },
+          { id: "061-08", no: 8, name: "Checking stand #1 (025) (Sensor on stand)" },
+          { id: "061-09", no: 9, name: "Handling gripper. #1 (RB-131)" },
+          { id: "061-10", no: 10, name: "Handling gripper. #2 (RB-113)" },
+          { id: "061-11", no: 11, name: "Handling gripper. #3 (RB-115)" },
+          { id: "061-12", no: 12, name: "Handling gripper. #4 RB-117" },
+          { id: "061-13", no: 13, name: "Handling gripper. #5 (RB-118)" },
+          { id: "061-14", no: 14, name: "Distance laser sensor. #1 (SP-84)" },
+          { id: "061-15", no: 15, name: "Distance laser sensor. #2 (SP-77)" },
+          { id: "061-16", no: 16, name: "Distance laser sensor. #3 (SP-75)" }
+        ]
+      }
+    };
+
+    const STORAGE_KEY = "smart_epokayoke_clean_v2";
+
+    let state = {
+      currentLine: "060",
+      currentDate: "",
+      currentShift: "01",
+      lines: {},
+      checks: {}, // key: `${lineCode}_${date}_${shift}` -> { statuses: {}, notes: {}, inspector: "", submittedAt: "" }
+      moLogs: [],
+      notifyConfig: {
+        managerName: "คุณสมชาย ใจดี (Manager - Apron Assembly)",
+        channel: "LINE_EMAIL",
+        trigger: "ALWAYS",
+        contact: "manager.apron@automotive-factory.co.th"
+      },
+      notifyLogs: []
+    };
+
+    // -----------------------------------------------------------------------
+    // 2. INITIALIZATION & STORAGE
+    // -----------------------------------------------------------------------
+    function init() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+      const monthStr = `${yyyy}-${mm}`;
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          state = JSON.parse(saved);
+        } catch (e) {
+          seedDefaultState(todayStr);
+        }
+      } else {
+        seedDefaultState(todayStr);
+      }
+
+      if (!state.lines || Object.keys(state.lines).length === 0) {
+        state.lines = JSON.parse(JSON.stringify(INITIAL_LINES));
+      }
+      if (!state.lines[state.currentLine]) {
+        state.currentLine = Object.keys(state.lines)[0];
+      }
+      if (!state.notifyConfig) {
+        state.notifyConfig = {
+          managerName: "คุณสมชาย ใจดี (Manager - Apron Assembly)",
+          channel: "LINE_EMAIL",
+          trigger: "ALWAYS",
+          contact: "manager.apron@automotive-factory.co.th"
+        };
+      }
+      if (!state.notifyLogs) {
+        state.notifyLogs = [];
+      }
+
+      state.currentDate = todayStr;
+      document.getElementById("daily-date-input").value = todayStr;
+      document.getElementById("daily-shift-select").value = state.currentShift;
+      document.getElementById("audit-month-input").value = monthStr;
+
+      populateAllLineSelects();
+      loadNotifyConfigForm();
+      updateClock();
+      setInterval(updateClock, 1000);
+      renderAll();
+    }
+
+    function seedDefaultState(todayStr) {
+      state.lines = JSON.parse(JSON.stringify(INITIAL_LINES));
+      state.currentLine = "060";
+      state.currentDate = todayStr;
+      state.currentShift = "01";
+      state.checks = {};
+
+      // Sample pre-filled check on Line 060 Shift 01 so user sees immediate visual status
+      const sampleKey = `060_${todayStr}_01`;
+      const sampleStatuses = {};
+      state.lines["060"].devices.forEach((d) => {
+        sampleStatuses[d.id] = d.id === "060-12" ? "MO_ISSUED" : "NORMAL";
+      });
+
+      state.checks[sampleKey] = {
+        statuses: sampleStatuses,
+        notes: {
+          "060-12": "MO-2026-1104 (สัญญาณ Laser แกว่ง)"
+        },
+        inspector: "",
+        submittedAt: ""
+      };
+
+      state.moLogs = [
+        {
+          id: "MO-LOG-01",
+          date: todayStr,
+          shift: "01",
+          line: "060",
+          deviceId: "060-12",
+          deviceName: "Distance laser sensor. #1 SP-85",
+          cause: "ค่าแสง Laser ตรวจจับระยะเพี้ยนเนื่องจากสะเก็ดเชื่อมเกาะหน้าเลนส์",
+          action: "ทำความสะอาดเลนส์และออกใบแจ้งซ่อม MO ให้ช่าง MT ปรับ Calibration",
+          moNumber: "MO-2026-1104",
+          responsible: "Maintenance (MT)",
+          dueDate: todayStr,
+          status: "MO_ISSUED"
+        },
+        {
+          id: "MO-LOG-02",
+          date: todayStr,
+          shift: "02",
+          line: "061",
+          deviceId: "061-09",
+          deviceName: "Handling gripper. #1 (RB-131)",
+          cause: "Proximity sensor เช็คตำแหน่ง Clamp ไม่ติด 1 จุด",
+          action: "เปลี่ยนตัว Sensor ใหม่และทดสอบการทำงาน 10 Cycle ปกติ",
+          moNumber: "MO-2026-1098",
+          responsible: "MT / PD2",
+          dueDate: todayStr,
+          status: "FIXED"
+        }
+      ];
+
+      state.notifyConfig = {
+        managerName: "คุณสมชาย ใจดี (Manager - Apron Assembly)",
+        channel: "LINE_EMAIL",
+        trigger: "ALWAYS",
+        contact: "manager.apron@automotive-factory.co.th"
+      };
+      state.notifyLogs = [];
+      persistState();
+    }
+
+    function persistState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateHeaderBadges();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("live-clock").textContent = now.toLocaleTimeString("th-TH");
+    }
+
+    function updateHeaderBadges() {
+      const openCount = state.moLogs.filter((item) => item.status !== "FIXED").length;
+      const moBadge = document.getElementById("badge-open-mo");
+      moBadge.textContent = openCount;
+      if (openCount === 0) {
+        moBadge.classList.add("ok");
+      } else {
+        moBadge.classList.remove("ok");
+      }
+      document.getElementById("badge-line-count").textContent = Object.keys(state.lines).length;
+      document.getElementById("badge-notify-count").textContent = (state.notifyLogs || []).length;
+
+      const hintEl = document.getElementById("notify-target-hint");
+      if (hintEl && state.notifyConfig) {
+        const ruleText =
+          state.notifyConfig.trigger === "ALWAYS"
+            ? "แจ้งเตือนทุกครั้งที่บันทึก"
+            : "แจ้งเตือนเฉพาะเมื่อพบความผิดปกติ";
+        hintEl.textContent = `🔔 ผู้รับแจ้งเตือนอัตโนมัติ: ${state.notifyConfig.managerName} (${ruleText})`;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. TAB SWITCHING & DROPDOWN POPULATION
+    // -----------------------------------------------------------------------
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("active"));
+      document.getElementById(`tab-btn-${tabId}`).classList.add("active");
+
+      document.querySelectorAll(".view-section").forEach((sec) => sec.classList.remove("active"));
+      document.getElementById(`view-${tabId}`).classList.add("active");
+
+      if (tabId === "molog") renderMoLogTable();
+      if (tabId === "audit") {
+        renderKpiSummary();
+        renderAuditSheet();
+      }
+      if (tabId === "master") renderMasterLines();
+      if (tabId === "notify") {
+        loadNotifyConfigForm();
+        renderNotifyLogTable();
+      }
+    }
+
+    function populateAllLineSelects() {
+      const dailySelect = document.getElementById("daily-line-select");
+      const moFilterSelect = document.getElementById("mo-filter-line");
+      const auditSelect = document.getElementById("audit-line-select");
+
+      const prevMoFilter = moFilterSelect.value || "ALL";
+      const prevAuditLine = auditSelect.value || state.currentLine;
+
+      let lineOpts = "";
+      let moOpts = `<option value="ALL">ทุกไลน์ผลิต (All Lines)</option>`;
+
+      Object.values(state.lines).forEach((line) => {
+        lineOpts += `<option value="${line.code}">${line.name} (${line.devices.length} จุด)</option>`;
+        moOpts += `<option value="${line.code}">Line ${line.code}: ${line.name}</option>`;
+      });
+
+      dailySelect.innerHTML = lineOpts;
+      dailySelect.value = state.currentLine;
+
+      moFilterSelect.innerHTML = moOpts;
+      moFilterSelect.value = state.lines[prevMoFilter] || prevMoFilter === "ALL" ? prevMoFilter : "ALL";
+
+      auditSelect.innerHTML = lineOpts;
+      auditSelect.value = state.lines[prevAuditLine] ? prevAuditLine : state.currentLine;
+    }
+
+    function renderAll() {
+      renderDailyChecklist();
+      renderMoLogTable();
+      renderKpiSummary();
+      renderAuditSheet();
+      renderMasterLines();
+      renderNotifyLogTable();
+      updateHeaderBadges();
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. TAB 1: DAILY CHECKLIST LOGIC
+    // -----------------------------------------------------------------------
+    function getRecordKey(lineCode, dateStr, shiftStr) {
+      return `${lineCode}_${dateStr}_${shiftStr}`;
+    }
+
+    function getCurrentRecord() {
+      const key = getRecordKey(state.currentLine, state.currentDate, state.currentShift);
+      if (!state.checks[key]) {
+        state.checks[key] = {
+          statuses: {},
+          notes: {},
+          inspector: "",
+          submittedAt: ""
+        };
+      }
+      return state.checks[key];
+    }
+
+    function onDailyContextChange() {
+      state.currentLine = document.getElementById("daily-line-select").value;
+      state.currentDate = document.getElementById("daily-date-input").value;
+      state.currentShift = document.getElementById("daily-shift-select").value;
+
+      // Sync Audit Sheet line & month to match selected daily check context
+      const auditLineSelect = document.getElementById("audit-line-select");
+      const auditMonthInput = document.getElementById("audit-month-input");
+      if (auditLineSelect) auditLineSelect.value = state.currentLine;
+      if (auditMonthInput && state.currentDate) auditMonthInput.value = state.currentDate.slice(0, 7);
+
+      persistState();
+      renderDailyChecklist();
+      renderKpiSummary();
+      renderAuditSheet();
+    }
+
+    function renderDailyChecklist() {
+      const line = state.lines[state.currentLine];
+      if (!line) return;
+
+      const record = getCurrentRecord();
+      document.getElementById("daily-inspector-input").value = record.inspector || "";
+      document.getElementById("checklist-line-heading").textContent = `รายการตรวจสอบ: ${line.name} (กะ ${state.currentShift})`;
+      document.getElementById("checklist-dept-sub").textContent = `แผนก: ${line.dept} | ส่วนงาน: ${line.section} | วันที่: ${state.currentDate}`;
+
+      const tbody = document.getElementById("daily-checklist-tbody");
+      let html = "";
+      let cNormal = 0, cAbnormal = 0, cMo = 0, cFixed = 0;
+
+      line.devices.forEach((dev) => {
+        const st = record.statuses[dev.id] || "";
+        const note = record.notes[dev.id] || "";
+
+        if (st === "NORMAL") cNormal++;
+        else if (st === "ABNORMAL") cAbnormal++;
+        else if (st === "MO_ISSUED") cMo++;
+        else if (st === "FIXED") cFixed++;
+
+        const rowClass = st === "ABNORMAL" ? "row-abnormal" : st === "MO_ISSUED" ? "row-mo" : "";
+
+        html += `
+          <tr class="${rowClass}">
+            <td style="text-align: center; font-weight: 700;">${dev.no}</td>
+            <td style="font-weight: 600;">${escapeHtml(dev.name)}</td>
+            <td>
+              <div class="status-group">
+                <button type="button" class="st-btn ${st === "NORMAL" ? "active-normal" : ""}" onclick="setStatus('${dev.id}', 'NORMAL')">
+                  🟢 ปกติ
+                </button>
+                <button type="button" class="st-btn ${st === "ABNORMAL" ? "active-abnormal" : ""}" onclick="openAbnormalModal('${dev.id}', 'ABNORMAL')">
+                  🔴 ผิดปกติ
+                </button>
+                <button type="button" class="st-btn ${st === "MO_ISSUED" ? "active-mo" : ""}" onclick="openAbnormalModal('${dev.id}', 'MO_ISSUED')">
+                  🟡 แจ้ง MO
+                </button>
+                <button type="button" class="st-btn ${st === "FIXED" ? "active-fixed" : ""}" onclick="setStatus('${dev.id}', 'FIXED')">
+                  🔵 แก้ไขแล้ว
+                </button>
+              </div>
+            </td>
+            <td>
+              <input type="text" class="form-control" style="padding: 6px 9px; font-size: 13px;"
+                value="${escapeHtml(note)}"
+                placeholder="ระบุเลข MO / หมายเหตุ..."
+                onchange="updateNote('${dev.id}', this.value)" />
+            </td>
+            <td style="text-align: center;">
+              <button type="button" class="btn btn-danger-outline btn-sm" title="ลบรายการอุปกรณ์นี้" onclick="deleteDeviceFromLine('${dev.id}')">
+                🗑️
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = html;
+
+      document.getElementById("stat-total").textContent = line.devices.length;
+      document.getElementById("stat-normal").textContent = cNormal;
+      document.getElementById("stat-abnormal").textContent = cAbnormal;
+      document.getElementById("stat-mo").textContent = cMo;
+      document.getElementById("stat-fixed").textContent = cFixed;
+
+      const statusTextEl = document.getElementById("submit-status-text");
+      if (record.submittedAt) {
+        statusTextEl.innerHTML = `✅ <strong>บันทึกแล้วเมื่อ:</strong> ${record.submittedAt} โดย <strong>${escapeHtml(record.inspector)}</strong>`;
+      } else {
+        statusTextEl.textContent = "ℹ️ กรุณาตรวจสอบให้ครบทุกรายการและระบุชื่อหัวหน้ากลุ่มก่อนกดบันทึกยืนยัน";
+      }
+    }
+
+    function setStatus(deviceId, status) {
+      const record = getCurrentRecord();
+      record.statuses[deviceId] = status;
+
+      if (status === "MO_ISSUED" && !record.notes[deviceId]) {
+        openAbnormalModal(deviceId, "MO_ISSUED");
+        return;
+      }
+
+      persistState();
+      renderDailyChecklist();
+      renderKpiSummary();
+      renderAuditSheet();
+    }
+
+    function updateNote(deviceId, text) {
+      const record = getCurrentRecord();
+      record.notes[deviceId] = text.trim();
+      persistState();
+    }
+
+    function markAllNormal() {
+      const line = state.lines[state.currentLine];
+      const record = getCurrentRecord();
+      line.devices.forEach((dev) => {
+        record.statuses[dev.id] = "NORMAL";
+      });
+      persistState();
+      renderDailyChecklist();
+      renderKpiSummary();
+      renderAuditSheet();
+      showToast(`เลือกปกติทั้งหมด (${line.devices.length} รายการ) เรียบร้อย`, "success");
+    }
+
+    function clearCurrentChecklist() {
+      const key = getRecordKey(state.currentLine, state.currentDate, state.currentShift);
+      state.checks[key] = { statuses: {}, notes: {}, inspector: "", submittedAt: "" };
+      persistState();
+      renderDailyChecklist();
+      renderKpiSummary();
+      renderAuditSheet();
+      showToast("ล้างข้อมูลการตรวจเช็คหน้านี้แล้ว", "warning");
+    }
+
+    function submitDailyCheck() {
+      const line = state.lines[state.currentLine];
+      const record = getCurrentRecord();
+      const inspector = document.getElementById("daily-inspector-input").value.trim();
+
+      if (!inspector) {
+        showToast("กรุณาระบุชื่อผู้ตรวจสอบ (หัวหน้ากลุ่ม) ก่อนกดบันทึก", "error");
+        document.getElementById("daily-inspector-input").focus();
+        return;
+      }
+
+      const uncheckedCount = line.devices.filter((d) => !record.statuses[d.id]).length;
+      if (uncheckedCount > 0) {
+        showToast(`ยังไม่ได้เลือกสถานะอีก ${uncheckedCount} รายการ กรุณาตรวจสอบให้ครบ`, "warning");
+        return;
+      }
+
+      const nowStr = new Date().toLocaleString("th-TH");
+      record.inspector = inspector;
+      record.submittedAt = nowStr;
+
+      persistState();
+      renderDailyChecklist();
+      renderKpiSummary();
+      renderAuditSheet();
+      showToast(`บันทึกผลการตรวจเช็ค ${line.name} (กะ ${state.currentShift}) สำเร็จ!`, "success");
+
+      // Trigger Department Manager Notification
+      triggerManagerNotification(line, record);
+    }
+
+    // -----------------------------------------------------------------------
+    // 4.5 QUICK ADD & DELETE ITEM IN CURRENT LINE (INLINE & MODAL)
+    // -----------------------------------------------------------------------
+    function deleteDeviceFromLine(deviceId) {
+      const line = state.lines[state.currentLine];
+      if (!line) return;
+      if (line.devices.length <= 1) {
+        showToast("ต้องมีรายการอุปกรณ์ตรวจจับอย่างน้อย 1 รายการในไลน์ผลิต", "warning");
+        return;
+      }
+
+      const targetIndex = line.devices.findIndex((d) => d.id === deviceId);
+      if (targetIndex === -1) return;
+      const removedName = line.devices[targetIndex].name;
+
+      line.devices.splice(targetIndex, 1);
+      line.devices.forEach((dev, idx) => {
+        dev.no = idx + 1;
+      });
+
+      Object.values(state.checks).forEach((chk) => {
+        if (chk.statuses) delete chk.statuses[deviceId];
+        if (chk.notes) delete chk.notes[deviceId];
+      });
+
+      persistState();
+      populateAllLineSelects();
+      renderAll();
+      showToast(`ลบรายการ "${removedName}" ออกจากไลน์ผลิตเรียบร้อยแล้ว`, "warning");
+    }
+
+    function appendDeviceToLine(lineCode, rawName) {
+      const line = state.lines[lineCode];
+      const cleanName = (rawName || "").trim();
+      if (!line || !cleanName) return false;
+
+      const nextNo = line.devices.length + 1;
+      const uniqueSuffix = Date.now().toString().slice(-4);
+      const newDevice = {
+        id: `${lineCode}-${String(nextNo).padStart(2, "0")}-${uniqueSuffix}`,
+        no: nextNo,
+        name: cleanName
+      };
+
+      line.devices.push(newDevice);
+      persistState();
+      populateAllLineSelects();
+      renderAll();
+      showToast(`เพิ่มรายการ "${cleanName}" ลงใน ${line.name} เรียบร้อยแล้ว`, "success");
+      return true;
+    }
+
+    function addDeviceInline() {
+      const inputEl = document.getElementById("inline-new-device-name");
+      if (!inputEl.value.trim()) {
+        showToast("กรุณาพิมพ์ชื่ออุปกรณ์ตรวจจับก่อนกดเพิ่มรายการ", "warning");
+        inputEl.focus();
+        return;
+      }
+      if (appendDeviceToLine(state.currentLine, inputEl.value)) {
+        inputEl.value = "";
+      }
+    }
+
+    function openQuickAddItemModal() {
+      const line = state.lines[state.currentLine];
+      if (!line) return;
+      document.getElementById("quick-item-line-label").textContent = line.name;
+      document.getElementById("quick-item-name").value = "";
+      document.getElementById("quick-item-modal").classList.add("open");
+      setTimeout(() => document.getElementById("quick-item-name").focus(), 60);
+    }
+
+    function closeQuickAddItemModal() {
+      document.getElementById("quick-item-modal").classList.remove("open");
+    }
+
+    function saveQuickAddItem(e) {
+      e.preventDefault();
+      const val = document.getElementById("quick-item-name").value;
+      if (appendDeviceToLine(state.currentLine, val)) {
+        closeQuickAddItemModal();
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. ABNORMAL MODAL & MO TRACKING LOG
+    // -----------------------------------------------------------------------
+    function openAbnormalModal(deviceId, defaultStatus = "ABNORMAL") {
+      const line = state.lines[state.currentLine];
+      const dev = line.devices.find((d) => d.id === deviceId);
+      if (!dev) return;
+
+      document.getElementById("ab-device-id").value = deviceId;
+      document.getElementById("ab-device-label").textContent = `${line.name} — ข้อ ${dev.no}. ${dev.name}`;
+      document.getElementById("ab-status").value = defaultStatus;
+      document.getElementById("ab-cause").value = "";
+      document.getElementById("ab-action").value = "";
+      document.getElementById("ab-mo-no").value = "";
+      document.getElementById("ab-responsible").value = "Maintenance (MT) / PD2";
+      document.getElementById("ab-due-date").value = state.currentDate;
+
+      document.getElementById("abnormal-modal").classList.add("open");
+    }
+
+    function closeAbnormalModal() {
+      document.getElementById("abnormal-modal").classList.remove("open");
+    }
+
+    function saveAbnormalModal(e) {
+      e.preventDefault();
+      const deviceId = document.getElementById("ab-device-id").value;
+      const status = document.getElementById("ab-status").value;
+      const cause = document.getElementById("ab-cause").value.trim();
+      const action = document.getElementById("ab-action").value.trim();
+      const moNumber = document.getElementById("ab-mo-no").value.trim();
+      const responsible = document.getElementById("ab-responsible").value.trim();
+      const dueDate = document.getElementById("ab-due-date").value;
+
+      const line = state.lines[state.currentLine];
+      const dev = line.devices.find((d) => d.id === deviceId);
+      const record = getCurrentRecord();
+
+      record.statuses[deviceId] = status;
+      record.notes[deviceId] = moNumber ? `${moNumber} (${cause})` : cause;
+
+      state.moLogs.unshift({
+        id: "MO-LOG-" + Date.now().toString().slice(-5),
+        date: state.currentDate,
+        shift: state.currentShift,
+        line: state.currentLine,
+        deviceId: deviceId,
+        deviceName: dev ? dev.name : deviceId,
+        cause: cause,
+        action: action,
+        moNumber: moNumber || "-",
+        responsible: responsible,
+        dueDate: dueDate,
+        status: status
+      });
+
+      persistState();
+      closeAbnormalModal();
+      renderAll();
+      showToast("บันทึกข้อมูลความผิดปกติและส่งเข้า MO Log เรียบร้อยแล้ว", "warning");
+    }
+
+    function renderMoLogTable() {
+      const tbody = document.getElementById("molog-tbody");
+      const filterLine = document.getElementById("mo-filter-line").value;
+      const filterStatus = document.getElementById("mo-filter-status").value;
+
+      const filtered = state.moLogs.filter((item) => {
+        const matchLine = filterLine === "ALL" || item.line === filterLine;
+        const matchStatus =
+          filterStatus === "ALL" ||
+          (filterStatus === "OPEN" && item.status !== "FIXED") ||
+          (filterStatus === "FIXED" && item.status === "FIXED");
+        return matchLine && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding: 24px; color: var(--slate-500);">ไม่พบรายการบันทึกความผิดปกติตามเงื่อนไขที่เลือก</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((item, idx) => {
+          const lineName = state.lines[item.line] ? state.lines[item.line].name : `Line ${item.line}`;
+          let statusBadge = `<span class="tag tag-abnormal">🔴 ผิดปกติ</span>`;
+          if (item.status === "MO_ISSUED") statusBadge = `<span class="tag tag-mo">🟡 แจ้ง MO แล้ว</span>`;
+          if (item.status === "FIXED") statusBadge = `<span class="tag tag-fixed">🔵 แก้ไขเสร็จแล้ว</span>`;
+
+          return `
+            <tr>
+              <td style="text-align: center; font-weight: 700;">${idx + 1}</td>
+              <td style="white-space: nowrap;">${item.date}<br><span style="font-size:12px; color:var(--slate-500);">กะ ${item.shift}</span></td>
+              <td style="font-weight: 700;">${escapeHtml(lineName)}</td>
+              <td style="font-weight: 600;">${escapeHtml(item.deviceName)}</td>
+              <td>${escapeHtml(item.cause)}</td>
+              <td>${escapeHtml(item.action)}</td>
+              <td style="font-weight: 700; color: var(--blue-700);">${escapeHtml(item.moNumber)}</td>
+              <td>${escapeHtml(item.responsible)}</td>
+              <td style="white-space: nowrap;">${item.dueDate}</td>
+              <td>${statusBadge}</td>
+              <td style="text-align: center;">
+                ${
+                  item.status !== "FIXED"
+                    ? `<button type="button" class="btn btn-success btn-sm" onclick="markMoLogFixed('${item.id}')">✔ ปิดงานซ่อม</button>`
+                    : `<span style="font-size: 12px; color: var(--slate-500);">Closed</span>`
+                }
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function markMoLogFixed(logId) {
+      const item = state.moLogs.find((m) => m.id === logId);
+      if (!item) return;
+
+      item.status = "FIXED";
+      const recKey = getRecordKey(item.line, item.date, item.shift);
+      if (state.checks[recKey] && state.checks[recKey].statuses) {
+        state.checks[recKey].statuses[item.deviceId] = "FIXED";
+      }
+
+      persistState();
+      renderAll();
+      showToast(`อัปเดตสถานะ "${item.deviceName}" เป็นแก้ไขเสร็จแล้ว (Closed)`, "success");
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. TAB 3: KPI SUMMARY & STANDARD AUDIT FORM (FM-Record POKAYOKE)
+    // -----------------------------------------------------------------------
+    function renderKpiSummary() {
+      const allLines = Object.values(state.lines);
+      const totalDevices = allLines.reduce((acc, l) => acc + l.devices.length, 0);
+      const lineCount = allLines.length;
+
+      let checkedCount = 0;
+      allLines.forEach((l) => {
+        const key = getRecordKey(l.code, state.currentDate, state.currentShift);
+        const rec = state.checks[key];
+        if (rec && rec.statuses) {
+          checkedCount += l.devices.filter((d) => Boolean(rec.statuses[d.id])).length;
+        }
+      });
+
+      const pct = totalDevices > 0 ? Math.round((checkedCount / totalDevices) * 100) : 0;
+      const openMo = state.moLogs.filter((m) => m.status !== "FIXED").length;
+
+      document.getElementById("kpi-compliance").textContent = `${pct}%`;
+      document.getElementById("kpi-compliance-sub").textContent = `ตรวจแล้ว ${checkedCount}/${totalDevices} จุด (${state.currentDate} กะ ${state.currentShift})`;
+      document.getElementById("kpi-devices").textContent = `${totalDevices} จุด`;
+      document.getElementById("kpi-lines-sub").textContent = `ครอบคลุม ${lineCount} ไลน์ผลิต`;
+      document.getElementById("kpi-open-mo").textContent = `${openMo} รายการ`;
+      document.getElementById("kpi-paper-saved").textContent = `${lineCount * 12}+ แผ่น`;
+    }
+
+    function renderAuditSheet() {
+      const lineCode = document.getElementById("audit-line-select").value || state.currentLine;
+      const line = state.lines[lineCode];
+      if (!line) return;
+
+      const monthVal = document.getElementById("audit-month-input").value || state.currentDate.slice(0, 7);
+      const [yStr, mStr] = monthVal.split("-");
+      const thaiMonths = [
+        "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+        "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+      ];
+      const monthName = thaiMonths[parseInt(mStr, 10) - 1] || "";
+      const thaiYear = parseInt(yStr, 10) + 543;
+
+      document.getElementById("sheet-dept").textContent = line.dept;
+      document.getElementById("sheet-section").textContent = line.section;
+      document.getElementById("sheet-line-name").textContent = line.name;
+      document.getElementById("sheet-month-label").textContent = `${monthName} ${thaiYear}`;
+
+      const activeDayNum =
+        state.currentDate && state.currentDate.startsWith(monthVal)
+          ? parseInt(state.currentDate.split("-")[2], 10)
+          : -1;
+
+      let daysHeaderHtml = "";
+      for (let d = 1; d <= 31; d++) {
+        const isTodayCol = d === activeDayNum;
+        const thStyle = isTodayCol
+          ? "width: 24px; background: #2563eb; color: #ffffff;"
+          : "width: 22px;";
+        daysHeaderHtml += `<th style="${thStyle}" title="${isTodayCol ? "วันที่กำลังเลือกตรวจสอบ" : ""}">${d}</th>`;
+      }
+      document.getElementById("audit-days-row").innerHTML = daysHeaderHtml;
+
+      let bodyHtml = "";
+      line.devices.forEach((dev) => {
+        bodyHtml += `
+          <tr>
+            <td rowspan="2" style="font-weight: 700;">${dev.no}</td>
+            <td rowspan="2" class="dev-col">${escapeHtml(dev.name)}</td>
+            <td style="background: #f8fafc; font-weight: 700;">01</td>
+            ${buildDayCellsHtml(line.code, monthVal, "01", dev.id, activeDayNum)}
+          </tr>
+          <tr>
+            <td style="background: #f8fafc; font-weight: 700;">02</td>
+            ${buildDayCellsHtml(line.code, monthVal, "02", dev.id, activeDayNum)}
+          </tr>
+        `;
+      });
+
+      bodyHtml += `
+        <tr style="background: #f1f5f9; font-weight: 700;">
+          <td colspan="2" rowspan="2">ผู้ตรวจสอบ (หัวหน้ากลุ่ม)</td>
+          <td>01</td>
+          ${buildInspectorRowHtml(line.code, monthVal, "01", activeDayNum)}
+        </tr>
+        <tr style="background: #f1f5f9; font-weight: 700;">
+          <td>02</td>
+          ${buildInspectorRowHtml(line.code, monthVal, "02", activeDayNum)}
+        </tr>
+      `;
+
+      document.getElementById("audit-matrix-tbody").innerHTML = bodyHtml;
+    }
+
+    function buildDayCellsHtml(lineCode, yearMonth, shift, deviceId, activeDayNum = -1) {
+      let cells = "";
+      for (let d = 1; d <= 31; d++) {
+        const dayStr = String(d).padStart(2, "0");
+        const key = getRecordKey(lineCode, `${yearMonth}-${dayStr}`, shift);
+        const st = state.checks[key] && state.checks[key].statuses ? state.checks[key].statuses[deviceId] : "";
+
+        let symbol = "";
+        if (st === "NORMAL") symbol = `<span style="color:#16a34a; font-weight:bold;">●</span>`;
+        else if (st === "ABNORMAL") symbol = `<span style="color:#dc2626; font-weight:bold;">▲</span>`;
+        else if (st === "MO_ISSUED") symbol = `<span style="color:#d97706; font-weight:bold;">■</span>`;
+        else if (st === "FIXED") symbol = `<span style="color:#0284c7; font-weight:bold;">✔</span>`;
+
+        const isHighlight = d === activeDayNum && shift === state.currentShift && lineCode === state.currentLine;
+        const tdStyle = isHighlight ? "background: #eff6ff;" : "";
+        cells += `<td style="${tdStyle}">${symbol}</td>`;
+      }
+      return cells;
+    }
+
+    function buildInspectorRowHtml(lineCode, yearMonth, shift, activeDayNum = -1) {
+      let cells = "";
+      for (let d = 1; d <= 31; d++) {
+        const dayStr = String(d).padStart(2, "0");
+        const key = getRecordKey(lineCode, `${yearMonth}-${dayStr}`, shift);
+        const inspector = state.checks[key] && state.checks[key].inspector ? state.checks[key].inspector : "";
+        const shortName = inspector ? inspector.slice(0, 3) : "";
+        const isHighlight = d === activeDayNum && shift === state.currentShift && lineCode === state.currentLine;
+        const tdStyle = isHighlight ? "font-size: 9px; background: #eff6ff;" : "font-size: 9px;";
+        cells += `<td style="${tdStyle}" title="${escapeHtml(inspector)}">${escapeHtml(shortName)}</td>`;
+      }
+      return cells;
+    }
+
+    function buildInspectorRowHtml(lineCode, yearMonth, shift) {
+      let cells = "";
+      for (let d = 1; d <= 31; d++) {
+        const dayStr = String(d).padStart(2, "0");
+        const key = getRecordKey(lineCode, `${yearMonth}-${dayStr}`, shift);
+        const inspector = state.checks[key] && state.checks[key].inspector ? state.checks[key].inspector : "";
+        const shortName = inspector ? inspector.slice(0, 3) : "";
+        cells += `<td style="font-size: 9px;" title="${escapeHtml(inspector)}">${escapeHtml(shortName)}</td>`;
+      }
+      return cells;
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. TAB 4: DYNAMIC PRODUCTION LINE & DEVICE MASTER SETUP
+    // -----------------------------------------------------------------------
+    function renderMasterLines() {
+      const grid = document.getElementById("master-lines-grid");
+      let html = "";
+
+      Object.values(state.lines).forEach((line) => {
+        const isCurrent = line.code === state.currentLine;
+        html += `
+          <div class="line-card" style="${isCurrent ? "border: 2px solid var(--blue-600);" : ""}">
+            <div>
+              <div class="line-card-top">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+                    <span style="background: var(--navy-900); color: #fff; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 4px;">Line ${line.code}</span>
+                    <span style="font-size: 12px; font-weight: 700; color: var(--blue-600);">${escapeHtml(line.dept)}</span>
+                    ${isCurrent ? `<span class="tag tag-normal">กำลังใช้งาน</span>` : ""}
+                  </div>
+                  <div style="font-size: 16px; font-weight: 800; color: var(--slate-900);">${escapeHtml(line.name)}</div>
+                  <div style="font-size: 12px; color: var(--slate-500);">ส่วนงาน: ${escapeHtml(line.section)} • อุปกรณ์ ${line.devices.length} รายการ</div>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="openEditLineModal('${line.code}')">✏️ แก้ไข</button>
+                  ${
+                    Object.keys(state.lines).length > 1
+                      ? `<button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteLine('${line.code}')">🗑️</button>`
+                      : ""
+                  }
+                </div>
+              </div>
+
+              <ul class="line-device-list">
+                ${line.devices
+                  .map(
+                    (d) => `
+                  <li>
+                    <span><strong>${d.no}.</strong> ${escapeHtml(d.name)}</span>
+                    <span style="font-size: 11px; color: var(--slate-500);">${d.id}</span>
+                  </li>
+                `
+                  )
+                  .join("")}
+              </ul>
+            </div>
+
+            <div style="padding: 12px 14px; background: var(--slate-50); border-top: 1px solid var(--slate-200);">
+              <button type="button" class="btn btn-primary" style="width: 100%;" onclick="jumpToLineCheck('${line.code}')">
+                📋 เปิดหน้าบันทึกตรวจเช็คประจำวันของไลน์นี้
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      grid.innerHTML = html;
+    }
+
+    function jumpToLineCheck(lineCode) {
+      state.currentLine = lineCode;
+      document.getElementById("daily-line-select").value = lineCode;
+      persistState();
+      renderDailyChecklist();
+      switchTab("daily");
+      showToast(`สลับไปยัง ${state.lines[lineCode].name} แล้ว`, "success");
+    }
+
+    function openAddLineModal() {
+      document.getElementById("line-form-mode").value = "ADD";
+      document.getElementById("line-modal-heading").textContent = "🏭 เพิ่มไลน์ผลิตใหม่ในโรงงาน";
+      document.getElementById("line-dept-input").value = "APRON ASSEMBLY";
+      document.getElementById("line-section-input").value = "Assembly / Production";
+      document.getElementById("line-code-input").value = "";
+      document.getElementById("line-code-input").readOnly = false;
+      document.getElementById("line-name-input").value = "";
+
+      const list = document.getElementById("device-fields-list");
+      list.innerHTML = "";
+      addDeviceFieldRow("Magazine loading jig. (Jig 1)");
+      addDeviceFieldRow("Handling gripper. #1");
+      addDeviceFieldRow("Distance laser sensor. #1");
+
+      document.getElementById("line-modal").classList.add("open");
+    }
+
+    function openEditLineModal(lineCode) {
+      const line = state.lines[lineCode];
+      if (!line) return;
+
+      document.getElementById("line-form-mode").value = "EDIT";
+      document.getElementById("line-modal-heading").textContent = `✏️ แก้ไขข้อมูลไลน์ผลิต: ${line.name}`;
+      document.getElementById("line-dept-input").value = line.dept;
+      document.getElementById("line-section-input").value = line.section;
+      document.getElementById("line-code-input").value = line.code;
+      document.getElementById("line-code-input").readOnly = true;
+      document.getElementById("line-name-input").value = line.name;
+
+      const list = document.getElementById("device-fields-list");
+      list.innerHTML = "";
+      line.devices.forEach((d) => addDeviceFieldRow(d.name));
+
+      document.getElementById("line-modal").classList.add("open");
+    }
+
+    function closeLineModal() {
+      document.getElementById("line-modal").classList.remove("open");
+    }
+
+    function addDeviceFieldRow(defaultText = "") {
+      const list = document.getElementById("device-fields-list");
+      const idx = list.children.length + 1;
+      const row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.gap = "6px";
+      row.style.alignItems = "center";
+      row.innerHTML = `
+        <span class="dev-row-num" style="width: 28px; text-align: center; font-weight: 700; font-size: 13px; color: var(--slate-500);">${idx}.</span>
+        <input type="text" class="form-control dev-name-input" required value="${escapeHtml(defaultText)}" placeholder="ระบุชื่ออุปกรณ์ตรวจจับ เช่น Jig, Gripper, Laser sensor..." />
+        <button type="button" class="btn btn-danger-outline btn-sm" onclick="removeDeviceFieldRow(this)">✕</button>
+      `;
+      list.appendChild(row);
+    }
+
+    function removeDeviceFieldRow(btn) {
+      const list = document.getElementById("device-fields-list");
+      if (list.children.length <= 1) {
+        showToast("ต้องมีอุปกรณ์ตรวจจับอย่างน้อย 1 รายการ", "warning");
+        return;
+      }
+      btn.parentElement.remove();
+      Array.from(list.children).forEach((row, idx) => {
+        row.querySelector(".dev-row-num").textContent = `${idx + 1}.`;
+      });
+    }
+
+    function saveProductionLine(e) {
+      e.preventDefault();
+      const mode = document.getElementById("line-form-mode").value;
+      const dept = document.getElementById("line-dept-input").value.trim().toUpperCase();
+      const section = document.getElementById("line-section-input").value.trim();
+      const code = document.getElementById("line-code-input").value.trim().toUpperCase();
+      const name = document.getElementById("line-name-input").value.trim();
+
+      if (mode === "ADD" && state.lines[code]) {
+        showToast(`รหัสไลน์ "${code}" มีในระบบแล้ว กรุณาใช้รหัสอื่น`, "error");
+        return;
+      }
+
+      const inputs = document.querySelectorAll("#device-fields-list .dev-name-input");
+      const devices = [];
+      inputs.forEach((inp, idx) => {
+        const val = inp.value.trim();
+        if (val) {
+          const num = idx + 1;
+          devices.push({
+            id: `${code}-${String(num).padStart(2, "0")}`,
+            no: num,
+            name: val
+          });
+        }
+      });
+
+      state.lines[code] = { code, name, dept, section, devices };
+      state.currentLine = code;
+
+      persistState();
+      populateAllLineSelects();
+      closeLineModal();
+      renderAll();
+
+      showToast(
+        mode === "ADD"
+          ? `เพิ่มไลน์ผลิตใหม่ "${name}" (${devices.length} อุปกรณ์) สำเร็จ!`
+          : `บันทึกการแก้ไขไลน์ "${name}" เรียบร้อยแล้ว`,
+        "success"
+      );
+    }
+
+    function deleteLine(lineCode) {
+      if (Object.keys(state.lines).length <= 1) return;
+      const name = state.lines[lineCode].name;
+      delete state.lines[lineCode];
+      if (state.currentLine === lineCode) {
+        state.currentLine = Object.keys(state.lines)[0];
+      }
+      persistState();
+      populateAllLineSelects();
+      renderAll();
+      showToast(`ลบไลน์ผลิต "${name}" ออกจากระบบแล้ว`, "warning");
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. UTILITIES
+    // -----------------------------------------------------------------------
+    // 8. MANAGER NOTIFICATION ENGINE & UTILITIES
+    // -----------------------------------------------------------------------
+    let lastAlertText = "";
+
+    function loadNotifyConfigForm() {
+      if (!state.notifyConfig) return;
+      const mgrNameEl = document.getElementById("cfg-mgr-name");
+      const channelEl = document.getElementById("cfg-channel");
+      const triggerEl = document.getElementById("cfg-trigger");
+      const contactEl = document.getElementById("cfg-contact");
+
+      if (mgrNameEl) mgrNameEl.value = state.notifyConfig.managerName || "";
+      if (channelEl) channelEl.value = state.notifyConfig.channel || "LINE_EMAIL";
+      if (triggerEl) triggerEl.value = state.notifyConfig.trigger || "ALWAYS";
+      if (contactEl) contactEl.value = state.notifyConfig.contact || "";
+    }
+
+    function saveNotifySettings(e) {
+      e.preventDefault();
+      state.notifyConfig = {
+        managerName: document.getElementById("cfg-mgr-name").value.trim(),
+        channel: document.getElementById("cfg-channel").value,
+        trigger: document.getElementById("cfg-trigger").value,
+        contact: document.getElementById("cfg-contact").value.trim()
+      };
+      persistState();
+      showToast("บันทึกการตั้งค่าแจ้งเตือนหัวหน้าแผนกเรียบร้อยแล้ว", "success");
+    }
+
+    function formatChannelLabel(ch) {
+      if (ch === "LINE_EMAIL") return "LINE + Email";
+      if (ch === "LINE") return "LINE Group / Bot";
+      if (ch === "EMAIL") return "Email Alert";
+      if (ch === "TEAMS") return "MS Teams";
+      return ch;
+    }
+
+    function triggerManagerNotification(line, record, isTest = false) {
+      const cfg = state.notifyConfig;
+      let cNormal = 0, cAbnormal = 0, cMo = 0, cFixed = 0;
+      const problemLines = [];
+
+      line.devices.forEach((dev) => {
+        const st = record.statuses[dev.id] || "NORMAL";
+        const note = record.notes[dev.id] || "";
+        if (st === "NORMAL") cNormal++;
+        else if (st === "ABNORMAL") {
+          cAbnormal++;
+          problemLines.push(`• [ผิดปกติ] ข้อ ${dev.no}. ${dev.name}${note ? ` (${note})` : ""}`);
+        } else if (st === "MO_ISSUED") {
+          cMo++;
+          problemLines.push(`• [แจ้ง MO] ข้อ ${dev.no}. ${dev.name}${note ? ` (${note})` : ""}`);
+        } else if (st === "FIXED") {
+          cFixed++;
+        }
+      });
+
+      const hasIssue = cAbnormal > 0 || cMo > 0;
+      if (!isTest && cfg.trigger === "ABNORMAL_ONLY" && !hasIssue) {
+        return;
+      }
+
+      const headerTag = hasIssue ? "🚨 [แจ้งเตือนด่วน: พบจุดผิดปกติ]" : "✅ [สรุปผลตรวจ Pokayoke ปกติ]";
+      const msgText =
+        `${headerTag}\n` +
+        `ถึง: ${cfg.managerName}\n` +
+        `ไลน์ผลิต: ${line.name} (${line.dept})\n` +
+        `วันที่: ${state.currentDate} | กะ: ${state.currentShift}\n` +
+        `ผู้ตรวจสอบ: ${record.inspector || "หัวหน้ากลุ่ม"}\n` +
+        `--------------------------------\n` +
+        `🟢 ปกติ: ${cNormal} จุด | 🔴 ผิดปกติ: ${cAbnormal} จุด\n` +
+        `🟡 แจ้ง MO: ${cMo} จุด | 🔵 แก้ไขแล้ว: ${cFixed} จุด\n` +
+        (problemLines.length > 0
+          ? `--------------------------------\nรายละเอียดจุดที่พบปัญหา:\n${problemLines.join("\n")}`
+          : `--------------------------------\nสถานะอุปกรณ์ตรวจจับทั้งหมดพร้อมเดินเครื่อง 100%`);
+
+      lastAlertText = msgText;
+
+      const logEntry = {
+        id: "NTF-" + Date.now().toString().slice(-5),
+        sentAt: new Date().toLocaleString("th-TH"),
+        lineName: line.name,
+        shift: state.currentShift,
+        managerName: cfg.managerName,
+        channel: formatChannelLabel(cfg.channel),
+        hasIssue: hasIssue,
+        summary: `ปกติ ${cNormal} / ผิดปกติ ${cAbnormal} / MO ${cMo}`,
+        message: msgText
+      };
+
+      state.notifyLogs.unshift(logEntry);
+      persistState();
+      renderNotifyLogTable();
+      openManagerAlertModal(logEntry);
+    }
+
+    function testManagerNotification() {
+      const line = state.lines[state.currentLine];
+      const record = getCurrentRecord();
+      triggerManagerNotification(line, record, true);
+    }
+
+    function openManagerAlertModal(logEntry) {
+      const modalHeader = document.getElementById("mgr-modal-header");
+      modalHeader.style.background = logEntry.hasIssue ? "#b91c1c" : "#15803d";
+
+      document.getElementById("alert-mgr-target").textContent = logEntry.managerName;
+      document.getElementById("alert-mgr-channel").textContent = logEntry.channel;
+      document.getElementById("alert-time-badge").textContent = logEntry.sentAt;
+
+      const bubble = document.getElementById("alert-message-bubble");
+      bubble.textContent = logEntry.message;
+      if (logEntry.hasIssue) {
+        bubble.classList.add("has-alert");
+      } else {
+        bubble.classList.remove("has-alert");
+      }
+
+      const emailTo = encodeURIComponent(state.notifyConfig.contact || "");
+      const emailSub = encodeURIComponent(`[E-Pokayoke Alert] ${logEntry.lineName} - ${logEntry.summary}`);
+      const emailBody = encodeURIComponent(logEntry.message);
+      document.getElementById("alert-mailto-link").href = `mailto:${emailTo}?subject=${emailSub}&body=${emailBody}`;
+
+      document.getElementById("manager-alert-modal").classList.add("open");
+    }
+
+    function closeManagerAlertModal() {
+      document.getElementById("manager-alert-modal").classList.remove("open");
+    }
+
+    function copyAlertMessage() {
+      if (!lastAlertText) return;
+      const ta = document.createElement("textarea");
+      ta.value = lastAlertText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("คัดลอกข้อความแจ้งเตือนสำหรับส่งเข้า LINE เรียบร้อยแล้ว!", "success");
+    }
+
+    function renderNotifyLogTable() {
+      const tbody = document.getElementById("notify-log-tbody");
+      if (!tbody) return;
+
+      if (!state.notifyLogs || state.notifyLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 24px; color: var(--slate-500);">ยังไม่มีประวัติการส่งแจ้งเตือน (ระบบจะส่งอัตโนมัติเมื่อกดบันทึกผลการตรวจเช็ค)</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.notifyLogs
+        .map(
+          (item, idx) => `
+          <tr>
+            <td style="text-align: center; font-weight: 700;">${idx + 1}</td>
+            <td style="white-space: nowrap;">${escapeHtml(item.sentAt)}</td>
+            <td style="font-weight: 700;">${escapeHtml(item.lineName)} (กะ ${escapeHtml(item.shift)})</td>
+            <td>${escapeHtml(item.managerName)}</td>
+            <td><span class="tag tag-normal">${escapeHtml(item.channel)}</span></td>
+            <td>
+              <span class="tag ${item.hasIssue ? "tag-abnormal" : "tag-normal"}">
+                ${escapeHtml(item.summary)}
+              </span>
+            </td>
+            <td style="text-align: center;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="viewSavedNotify('${item.id}')">👁️ ดูข้อความ</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function viewSavedNotify(id) {
+      const found = (state.notifyLogs || []).find((n) => n.id === id);
+      if (found) {
+        lastAlertText = found.message;
+        openManagerAlertModal(found);
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 3400);
+    }
+
+    function exportBackupJson() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `E-Pokayoke-Backup-${state.currentDate || "data"}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("ดาวน์โหลดไฟล์สำรองข้อมูล (.json) เรียบร้อยแล้ว", "success");
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && imported.lines && imported.checks) {
+            state = imported;
+            persistState();
+            populateAllLineSelects();
+            loadNotifyConfigForm();
+            renderAll();
+            showToast("นำเข้าข้อมูลจากไฟล์สำรองเรียบร้อยแล้ว!", "success");
+          } else {
+            showToast("รูปแบบไฟล์สำรองข้อมูลไม่ถูกต้อง", "error");
+          }
+        } catch (err) {
+          showToast("ไม่สามารถอ่านไฟล์สำรองข้อมูลได้", "error");
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
