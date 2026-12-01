@@ -1504,22 +1504,32 @@
         </form>
       </div>
 
-      <div class="card">
-        <div class="card-header">
+      <!-- AUTO-PUSH WEBHOOK CONFIGURATION CARD -->
+      <div class="card" style="border: 2px solid #bbf7d0; background: #f0fdf4;">
+        <div class="card-header" style="border-bottom-color: #bbf7d0;">
           <div>
-            <div class="card-title">💾 สำรองข้อมูลและย้ายข้อมูลระหว่างเครื่อง (Backup &amp; Restore Data)</div>
-            <div style="font-size: 12.5px; color: var(--slate-500); margin-top: 2px;">
-              เหมาะสำหรับใช้งานผ่าน GitHub Pages เพื่อดาวน์โหลดไฟล์ข้อมูลเก็บไว้ หรือนำเข้าข้อมูลไปยังมือถือ/คอมพิวเตอร์เครื่องอื่น
+            <div class="card-title" style="color: #166534;">🚀 ระบบยิงแจ้งเตือนอัตโนมัติเข้ามือถือ ผจก. (Auto-Push Webhook — ไม่ต้องก๊อปวางเอง)</div>
+            <div style="font-size: 12.5px; color: #15803d; margin-top: 2px;">
+              เชื่อมต่อกับ Google Apps Script เพื่อยิงแจ้งเตือนเข้า <strong>Email</strong> และ <strong>กลุ่ม LINE OA</strong> ของ ผจก. แผนกอัตโนมัติทันทีที่กดบันทึก
             </div>
           </div>
-          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="exportBackupJson()">
-              ⬇️ ดาวน์โหลดไฟล์สำรองข้อมูล (.json)
+          <span class="tag tag-normal" id="webhook-status-badge">⚪ ยังไม่เชื่อมต่อ Webhook</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; align-items: end;">
+          <div class="form-group">
+            <label class="form-label" for="cfg-webhook-url">🔗 Google Apps Script Web App URL (สำหรับยิงแจ้งเตือนอัตโนมัติ)</label>
+            <input type="url" id="cfg-webhook-url" class="form-control"
+              placeholder="วางลิงก์ https://script.google.com/macros/s/.../exec ที่นี่"
+              onchange="saveWebhookUrl(this.value)" />
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-success" onclick="saveWebhookUrl(document.getElementById('cfg-webhook-url').value, true)">
+              💾 บันทึกลิงก์ Webhook
             </button>
-            <label class="btn btn-outline btn-sm" style="cursor: pointer; margin: 0;">
-              ⬆️ นำเข้าไฟล์ข้อมูล (.json)
-              <input type="file" accept=".json" style="display: none;" onchange="importBackupJson(event)" />
-            </label>
+            <button type="button" class="btn btn-outline" onclick="openAppsScriptGuideModal()">
+              📖 ดูวิธีตั้งค่า &amp; ก๊อปโค้ด Google Apps Script (ฟรี)
+            </button>
           </div>
         </div>
       </div>
@@ -1730,38 +1740,73 @@
   </div>
 
   <!-- =======================================================================
-       MODAL 5: LINE LEADER VERIFICATION & SIGNATURE MODAL
+       MODAL 6: GOOGLE APPS SCRIPT AUTO-NOTIFICATION SETUP GUIDE
        ======================================================================= -->
-  <div class="modal-backdrop" id="leader-sign-modal">
-    <div class="modal-box" style="max-width: 500px;">
-      <div class="modal-header" style="background: #1d4ed8;">
-        <div style="font-weight: 700; font-size: 15.5px;">👷 หัวหน้าไลน์ตรวจสอบ &amp; เซ็นชื่อรับรอง (Line Leader Sign-off)</div>
-        <button type="button" onclick="closeLeaderSignModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
+  <div class="modal-backdrop" id="script-guide-modal">
+    <div class="modal-box" style="max-width: 640px;">
+      <div class="modal-header" style="background: #166534;">
+        <div style="font-weight: 700; font-size: 15.5px;">🚀 วิธีตั้งค่าแจ้งเตือนอัตโนมัติเข้า Email &amp; LINE (ฟรี 100%)</div>
+        <button type="button" onclick="closeAppsScriptGuideModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
       </div>
-      <div class="modal-body">
-        <div style="background: var(--blue-50); border: 1px solid #bfdbfe; padding: 10px 12px; border-radius: 8px; font-size: 13px;">
-          <div><strong>พนักงานผู้ตรวจเช็ค:</strong> <span id="ldr-modal-operator"></span></div>
-          <div><strong>สรุปผลการตรวจ:</strong> <span id="ldr-modal-summary"></span></div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="ldr-modal-name">ชื่อหัวหน้าไลน์ / หัวหน้ากลุ่ม (Line Leader Name) *</label>
-          <input type="text" id="ldr-modal-name" class="form-control" placeholder="ระบุชื่อหัวหน้าไลน์..." />
+      <div class="modal-body" style="font-size: 13.5px;">
+        <div style="background: #f0fdf4; border: 1px solid #86efac; padding: 10px 12px; border-radius: 8px; line-height: 1.6;">
+          <strong>ทำครั้งเดียวจบ (ใช้เวลา 2 นาที):</strong><br>
+          1. เข้าเว็บ <strong>script.google.com</strong> (ล็อกอินด้วย Gmail) แล้วกด <strong>+ โครงการใหม่ (New project)</strong><br>
+          2. ลบโค้ดเดิมออกให้หมด แล้วกดปุ่ม <strong>"คัดลอกโค้ด Apps Script"</strong> ด้านล่างไปวาง<br>
+          3. กดปุ่มสีน้ำเงินด้านบนขวา <strong>ทำให้ใช้งานได้ (Deploy) &gt; รายการใหม่ (New deployment)</strong><br>
+          4. เลือกประเภทเป็น <strong>เว็บแอป (Web app)</strong> ➡️ ตั้งค่า <em>ผู้ที่มีสิทธิ์เข้าถึง (Who has access)</em> เป็น <strong>ทุกคน (Anyone)</strong> ➡️ กด <strong>Deploy</strong><br>
+          5. คัดลอก <strong>Web app URL</strong> ที่ได้ มาวางในช่องเชื่อมต่อบนหน้าเว็บนี้ แล้วกดบันทึก!
         </div>
 
         <div>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <label class="form-label">✍️ เซ็นชื่อหัวหน้าไลน์รับรองเอกสาร *</label>
-            <button type="button" class="btn btn-outline btn-sm" onclick="clearLeaderSignaturePad()">🧹 ล้างลายเซ็น</button>
+            <label class="form-label">โค้ดสำหรับวางใน Google Apps Script (ส่ง Email อัตโนมัติ + รองรับ LINE OA):</label>
+            <button type="button" class="btn btn-primary btn-sm" onclick="copyAppsScriptCode()">📋 คัดลอกโค้ด Apps Script</button>
           </div>
-          <div class="sig-canvas-frame">
-            <canvas id="leader-signature-canvas" width="440" height="120" style="width:100%; height:120px; display:block; cursor:crosshair;"></canvas>
-          </div>
+          <textarea id="apps-script-code-box" readonly rows="11" class="form-control" style="font-family: monospace; font-size: 12px; background: #0f172a; color: #e2e8f0;">function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var toEmail = data.email;
+    var subject = "[Smart E-Pokayoke] " + data.lineName + " (" + data.summary + ")";
+    var body = data.message;
+
+    // 1. ส่งอีเมลแจ้งเตือนเข้ามือถือ ผจก. แผนกอัตโนมัติทันที
+    if (toEmail && toEmail.indexOf("@") !== -1) {
+      MailApp.sendEmail({
+        to: toEmail,
+        subject: subject,
+        body: body
+      });
+    }
+
+    // 2. (ตัวเลือกเสริม) หากต้องการให้เด้งเข้ากลุ่ม LINE OA ด้วย ให้ใส่ Token และ Group ID ด้านล่าง:
+    var LINE_TOKEN = ""; // ใส่ Channel Access Token ของ LINE OA (ถ้ามี)
+    var LINE_GROUP_ID = ""; // ใส่ User ID หรือ Group ID (ถ้ามี)
+    if (LINE_TOKEN && LINE_GROUP_ID) {
+      UrlFetchApp.fetch("https://api.line.me/v2/bot/message/push", {
+        method: "post",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + LINE_TOKEN
+        },
+        payload: JSON.stringify({
+          to: LINE_GROUP_ID,
+          messages: [{ type: "text", text: body }]
+        })
+      });
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</textarea>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline" onclick="closeLeaderSignModal()">ยกเลิก</button>
-        <button type="button" class="btn btn-primary" onclick="confirmLeaderSignOff()">✅ ยืนยันลายเซ็นหัวหน้าไลน์ &amp; ส่งต่อ ผจก.</button>
+        <button type="button" class="btn btn-outline" onclick="closeAppsScriptGuideModal()">ปิดหน้าต่าง</button>
       </div>
     </div>
   </div>
@@ -1839,7 +1884,8 @@
         managerName: "คุณสมชาย ใจดี (Manager - Apron Assembly)",
         channel: "LINE_EMAIL",
         trigger: "ALWAYS",
-        contact: "manager.apron@automotive-factory.co.th"
+        contact: "manager.apron@automotive-factory.co.th",
+        webhookUrl: ""
       },
       notifyLogs: []
     };
@@ -3249,6 +3295,50 @@
       if (contactEl) contactEl.value = state.notifyConfig.contact || "";
       if (quickMgrName) quickMgrName.value = state.notifyConfig.managerName || "";
       if (quickMgrContact) quickMgrContact.value = state.notifyConfig.contact || "";
+
+      const whInput = document.getElementById("cfg-webhook-url");
+      const whBadge = document.getElementById("webhook-status-badge");
+      const savedWh = state.notifyConfig.webhookUrl || "";
+      if (whInput) whInput.value = savedWh;
+      if (whBadge) {
+        if (savedWh) {
+          whBadge.className = "tag tag-normal";
+          whBadge.textContent = "🟢 เชื่อมต่อ Auto-Push แล้ว (ส่งอัตโนมัติ)";
+        } else {
+          whBadge.className = "tag tag-mo";
+          whBadge.textContent = "⚪ ยังไม่เชื่อมต่อ Webhook";
+        }
+      }
+    }
+
+    function saveWebhookUrl(url, showMsg = false) {
+      state.notifyConfig.webhookUrl = (url || "").trim();
+      persistState();
+      loadNotifyConfigForm();
+      if (showMsg) {
+        showToast(
+          state.notifyConfig.webhookUrl
+            ? "บันทึกลิงก์ Auto-Push Webhook สำเร็จ! ระบบจะยิงแจ้งเตือนอัตโนมัติทันทีที่กดบันทึก"
+            : "ล้างลิงก์ Webhook แล้ว",
+          "success"
+        );
+      }
+    }
+
+    function openAppsScriptGuideModal() {
+      document.getElementById("script-guide-modal").classList.add("open");
+    }
+
+    function closeAppsScriptGuideModal() {
+      document.getElementById("script-guide-modal").classList.remove("open");
+    }
+
+    function copyAppsScriptCode() {
+      const box = document.getElementById("apps-script-code-box");
+      if (!box) return;
+      box.select();
+      document.execCommand("copy");
+      showToast("คัดลอกโค้ด Google Apps Script เรียบร้อยแล้ว!", "success");
     }
 
     function saveNotifySettings(e) {
@@ -3257,7 +3347,8 @@
         managerName: document.getElementById("cfg-mgr-name").value.trim(),
         channel: document.getElementById("cfg-channel").value,
         trigger: document.getElementById("cfg-trigger").value,
-        contact: document.getElementById("cfg-contact").value.trim()
+        contact: document.getElementById("cfg-contact").value.trim(),
+        webhookUrl: (document.getElementById("cfg-webhook-url")?.value || state.notifyConfig.webhookUrl || "").trim()
       };
       persistState();
       loadNotifyConfigForm();
@@ -3331,6 +3422,32 @@
       state.notifyLogs.unshift(logEntry);
       persistState();
       renderNotifyLogTable();
+
+      // Auto-Push via Google Apps Script Webhook (No manual copy-paste needed)
+      if (cfg.webhookUrl) {
+        fetch(cfg.webhookUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            managerName: cfg.managerName,
+            email: cfg.contact,
+            lineName: line.name,
+            shift: state.currentShift,
+            date: state.currentDate,
+            summary: logEntry.summary,
+            hasIssue: hasIssue,
+            message: msgText
+          })
+        })
+          .then(() => {
+            showToast(`🚀 ยิงแจ้งเตือนอัตโนมัติถึง ${cfg.managerName} เรียบร้อยแล้ว!`, "success");
+          })
+          .catch(() => {
+            showToast("ส่งข้อมูลผ่าน Webhook ไม่สำเร็จ กรุณาตรวจสอบลิงก์ URL", "error");
+          });
+      }
+
       openManagerAlertModal(logEntry);
     }
 
