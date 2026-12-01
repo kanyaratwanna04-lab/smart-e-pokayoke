@@ -866,6 +866,205 @@
       to { transform: translateY(0); opacity: 1; }
     }
 
+    @keyframes pulseActionBanner {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65);
+        border-color: #d97706;
+        background: linear-gradient(135deg, #fffbeb 0%, #fde68a 100%);
+      }
+      50% {
+        box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+        border-color: #f59e0b;
+        background: linear-gradient(135deg, #ffffff 0%, #fef3c7 100%);
+      }
+    }
+
+    @keyframes pulseUrgentBanner {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.75);
+        border-color: #b91c1c;
+        background: linear-gradient(135deg, #fef2f2 0%, #fecaca 100%);
+      }
+      50% {
+        box-shadow: 0 0 0 12px rgba(220, 38, 38, 0);
+        border-color: #ef4444;
+        background: linear-gradient(135deg, #ffffff 0%, #fee2e2 100%);
+      }
+    }
+
+    @keyframes pulseMgrBanner {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.65);
+        border-color: #1d4ed8;
+        background: linear-gradient(135deg, #eff6ff 0%, #bfdbfe 100%);
+      }
+      50% {
+        box-shadow: 0 0 0 10px rgba(37, 99, 235, 0);
+        border-color: #3b82f6;
+        background: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
+      }
+    }
+
+    @keyframes blinkAndonLamp {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.06); }
+    }
+
+    @keyframes blinkBtnGlow {
+      0%, 100% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.03); filter: brightness(1.18); }
+    }
+
+    .andon-action-banner {
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border: 2.5px solid #f59e0b;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      animation: pulseActionBanner 1.3s infinite ease-in-out;
+    }
+
+    .andon-action-banner.urgent {
+      border-color: #dc2626;
+      background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+      animation: pulseUrgentBanner 1s infinite ease-in-out;
+    }
+
+    .andon-action-banner.mgr-turn {
+      border-color: #2563eb;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      animation: pulseMgrBanner 1.3s infinite ease-in-out;
+    }
+
+    .andon-action-banner.all-done {
+      border-color: #22c55e;
+      background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+      animation: none;
+    }
+
+    .andon-icon-box {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 25px;
+      flex-shrink: 0;
+      background: #f59e0b;
+      color: #ffffff;
+      animation: blinkAndonLamp 1.1s infinite ease-in-out;
+    }
+
+    .andon-action-banner.all-done .andon-icon-box {
+      background: #16a34a;
+      animation: none;
+    }
+
+    .blink-cta-btn {
+      animation: blinkBtnGlow 1.1s infinite ease-in-out;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    }
+
+    @keyframes pulseUrgentBanner {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    .andon-action-banner {
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border: 2px solid #f59e0b;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      animation: pulseActionBanner 2.2s infinite;
+    }
+
+    .andon-action-banner.urgent {
+      border-color: #dc2626;
+      background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+      animation: pulseUrgentBanner 2s infinite;
+    }
+
+    .andon-action-banner.mgr-turn {
+      border-color: #2563eb;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      animation: none;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.18);
+    }
+
+    .andon-action-banner.all-done {
+      border-color: #22c55e;
+      background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+      animation: none;
+    }
+
+    .andon-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+      background: #f59e0b;
+      color: #ffffff;
+    }
+
+    .andon-action-banner.urgent .andon-icon-box {
+      background: #dc2626;
+    }
+
+    .andon-action-banner.mgr-turn .andon-icon-box {
+      background: #2563eb;
+    }
+
+    .andon-action-banner.all-done .andon-icon-box {
+      background: #16a34a;
+    }
+
+    .pending-queue-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(15, 23, 42, 0.15);
+      width: 100%;
+    }
+
+    .queue-chip {
+      background: #ffffff;
+      border: 1.5px solid #f59e0b;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      animation: blinkBtnGlow 1.3s infinite ease-in-out;
+    }
+
+    .queue-chip:hover {
+      border-color: var(--blue-600);
+      background: var(--blue-50);
+    }
+
     .phone-alert-card {
       background: #8cabd9;
       border-radius: 14px;
@@ -999,8 +1198,8 @@
           </button>
 
           <button class="tab-btn" id="tab-btn-notify" onclick="switchTab('notify')">
-            <span class="tab-btn-left"><span>🔔</span><span>5. ตั้งค่า ผจก. &amp; แจ้งเตือน<br><small style="font-weight:400; opacity:0.8;">ประวัติแจ้งเตือน &amp; สำรองข้อมูล</small></span></span>
-            <span class="badge-pill ok" id="badge-notify-count">0</span>
+            <span class="tab-btn-left"><span>🔔</span><span>5. ตั้งค่า ผจก. &amp; แจ้งเตือน<br><small style="font-weight:400; opacity:0.8;">คิวงานรออนุมัติ &amp; ตั้งค่า</small></span></span>
+            <span class="badge-pill" id="badge-notify-count">0</span>
           </button>
         </nav>
       </div>
@@ -1020,6 +1219,29 @@
          MAIN CONTENT CONTAINER
          ===================================================================== -->
     <main class="main-container">
+
+      <!-- =====================================================================
+           GLOBAL VISUAL ANDON ACTION BANNER (แจ้งเตือนเด่นชัดบนหน้าเว็บตามขั้นตอนผู้รับผิดชอบ)
+           ===================================================================== -->
+      <div id="global-andon-banner" class="andon-action-banner no-print">
+        <div style="display: flex; align-items: center; gap: 14px; flex: 1; min-width: 260px;">
+          <div class="andon-icon-box" id="andon-icon">📋</div>
+          <div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+              <span id="andon-role-tag" class="tag tag-mo" style="font-size: 12px;">ถึงคิว: พนักงานผู้ตรวจเช็ค</span>
+              <span id="andon-line-shift-label" style="font-size: 12.5px; font-weight: 700; color: var(--slate-700);">ASSEMBLY APRON RH (060) • กะ 01</span>
+            </div>
+            <div id="andon-headline" style="font-size: 17px; font-weight: 800; color: var(--navy-900); margin-top: 3px;">
+              กรุณาตรวจเช็คอุปกรณ์ Pokayoke และเซ็นชื่อส่งต่อให้หัวหน้าไลน์
+            </div>
+            <div id="andon-subtext" style="font-size: 13px; color: var(--slate-700); margin-top: 2px;">
+              เมื่อพนักงานกดบันทึกผล ระบบจะเด้งแจ้งเตือนคิวงานให้หัวหน้าไลน์ทันที
+            </div>
+          </div>
+        </div>
+        <div id="andon-cta-box" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+        <div id="pending-queue-container" class="pending-queue-strip" style="display: none;"></div>
+      </div>
 
       <!-- =====================================================================
            TAB 1: DAILY CHECK (พนักงานตรวจ -> หัวหน้าไลน์เซ็น -> ผจก. อนุมัติ)
@@ -2033,9 +2255,15 @@
       }
       document.getElementById("badge-line-count").textContent = Object.keys(state.lines).length;
       const notifyLen = (state.notifyLogs || []).length;
-      document.getElementById("badge-notify-count").textContent = notifyLen;
+      const pendingTasks = getAllPendingWorkflowTasks();
+      const badgeNtf = document.getElementById("badge-notify-count");
+      if (badgeNtf) {
+        badgeNtf.textContent = pendingTasks.length > 0 ? `${pendingTasks.length} ค้าง` : notifyLen;
+        if (pendingTasks.length > 0) badgeNtf.classList.remove("ok");
+        else badgeNtf.classList.add("ok");
+      }
       const mobileNtf = document.getElementById("mobile-notify-count");
-      if (mobileNtf) mobileNtf.textContent = notifyLen;
+      if (mobileNtf) mobileNtf.textContent = pendingTasks.length;
 
       const hintEl = document.getElementById("notify-target-hint");
       if (hintEl && state.notifyConfig) {
@@ -2043,8 +2271,177 @@
           state.notifyConfig.trigger === "ALWAYS"
             ? "แจ้งเตือนทุกครั้งที่บันทึก"
             : "แจ้งเตือนเฉพาะเมื่อพบความผิดปกติ";
-        hintEl.textContent = `🔔 ผู้รับแจ้งเตือนอัตโนมัติ: ${state.notifyConfig.managerName} (${ruleText})`;
+        hintEl.textContent = `🔔 ผู้รับแจ้งเตือนบนหน้าเว็บ: หัวหน้าไลน์ ➡️ ${state.notifyConfig.managerName} (${ruleText})`;
       }
+
+      renderGlobalAndonBanner();
+    }
+
+    function getAllPendingWorkflowTasks() {
+      const tasks = [];
+      Object.entries(state.checks || {}).forEach(([key, rec]) => {
+        if (!rec || !rec.submittedAt) return;
+        const wf = rec.workflowStep || "OPERATOR_PENDING";
+        if (wf === "MGR_APPROVED" || wf === 4) return;
+        const parts = key.split("_");
+        const lineCode = parts[0];
+        const dateStr = parts[1];
+        const shiftStr = parts[2];
+        const lineObj = state.lines[lineCode];
+        if (!lineObj) return;
+
+        let roleLabel = "หัวหน้าไลน์ (รอเซ็นรับรอง)";
+        if (wf === "LEADER_SIGNED") {
+          roleLabel = hasMoAlertInRecord(rec) ? "MT/QA & ผจก. (รอรับทราบ MO/อนุมัติ)" : "ผจก. แผนก (รออนุมัติปิดรอบ)";
+        } else if (wf === "MO_ACK" || wf === 3) {
+          roleLabel = "ผจก. แผนก (รออนุมัติปิดรอบ)";
+        }
+
+        tasks.push({
+          key,
+          lineCode,
+          lineName: lineObj.name,
+          dateStr,
+          shiftStr,
+          wf,
+          roleLabel,
+          hasMo: hasMoAlertInRecord(rec)
+        });
+      });
+      return tasks;
+    }
+
+    function jumpToPendingTask(lineCode, dateStr, shiftStr) {
+      state.currentLine = lineCode;
+      state.currentDate = dateStr;
+      state.currentShift = shiftStr;
+      document.getElementById("daily-line-select").value = lineCode;
+      document.getElementById("daily-date-input").value = dateStr;
+      document.getElementById("daily-shift-select").value = shiftStr;
+      persistState();
+      switchTab("daily");
+      renderDailyChecklist();
+      renderAuditSheet();
+    }
+
+    function renderGlobalAndonBanner() {
+      const banner = document.getElementById("global-andon-banner");
+      const iconEl = document.getElementById("andon-icon");
+      const roleTag = document.getElementById("andon-role-tag");
+      const lineLabel = document.getElementById("andon-line-shift-label");
+      const headline = document.getElementById("andon-headline");
+      const subtext = document.getElementById("andon-subtext");
+      const ctaBox = document.getElementById("andon-cta-box");
+      const queueBox = document.getElementById("pending-queue-container");
+      if (!banner) return;
+
+      const line = state.lines[state.currentLine];
+      const rec = getCurrentRecord();
+      const wfState = rec.workflowStep || "OPERATOR_PENDING";
+      const hasMo = hasMoAlertInRecord(rec);
+
+      banner.className = "andon-action-banner no-print";
+      lineLabel.textContent = `${line ? line.name : ""} • วันที่ ${state.currentDate} • กะ ${state.currentShift}`;
+
+      if (wfState === "OPERATOR_PENDING" || wfState === 1) {
+        iconEl.textContent = "📋";
+        roleTag.className = "tag tag-mo";
+        roleTag.textContent = "👉 ขั้นตอนที่ 1: คิวของพนักงานผู้ตรวจ (Operator)";
+        headline.textContent = "รอพนักงานตรวจเช็คอุปกรณ์ Pokayoke และเซ็นชื่อส่งงาน";
+        subtext.textContent = "ตรวจเช็คครบทุกข้อและเซ็นชื่อด้านล่าง จากนั้นกดบันทึกเพื่อแจ้งเตือนส่งต่อให้หัวหน้าไลน์";
+        ctaBox.innerHTML = `
+          <button type="button" class="btn ${hasMo ? "btn-primary" : "btn-success"} blink-cta-btn" style="font-size: 14.5px; padding: 11px 18px;" onclick="switchTab('daily'); openLeaderSignModal();">
+            ✍️ หัวหน้าไลน์กดเซ็นรับรองทันที
+          </button>
+        `;
+      } else if (wfState === "LEADER_SIGNED") {
+        if (hasMo) {
+          banner.classList.add("urgent");
+          iconEl.textContent = "🔧";
+          roleTag.className = "tag tag-abnormal";
+          roleTag.textContent = "🔧 ขั้นตอนที่ 3 (ลูป MO): คิวของฝ่ายซ่อมบำรุง (MT) / QA & ผจก.";
+          headline.textContent = `หัวหน้าไลน์ (${rec.leaderName}) เซ็นรับรองแล้ว — รอ MT/QA รับทราบงาน MO และ ผจก. อนุมัติ`;
+          subtext.textContent = "กรุณากดยืนยันรับทราบงานแจ้งซ่อม MO หรือให้ ผจก. แผนกอนุมัติปิดรอบเอกสาร";
+          ctaBox.innerHTML = `
+            <button type="button" class="btn btn-outline blink-cta-btn" onclick="advanceWorkflowStep('MO_ACK')">🔧 MT/QA กดรับทราบ MO</button>
+            <button type="button" class="btn btn-success blink-cta-btn" onclick="advanceWorkflowStep('MGR_APPROVED')">🏆 ผจก. อนุมัติปิดรอบ</button>
+          `;
+        } else {
+          banner.classList.add("mgr-turn");
+          iconEl.textContent = "👔";
+          roleTag.className = "tag tag-fixed";
+          roleTag.textContent = `🔔 ขั้นตอนที่ 3: ถึงคิว ผจก. แผนก (${state.notifyConfig.managerName})`;
+          headline.textContent = `หัวหน้าไลน์ (${rec.leaderName}) เซ็นรับรองแล้ว — รอ ผจก. แผนกอนุมัติปิดรอบ!`;
+          subtext.textContent = "เอกสารผ่านการตรวจจากพนักงานและหัวหน้าไลน์เรียบร้อยแล้ว พร้อมให้ ผจก. กดอนุมัติ";
+          ctaBox.innerHTML = `
+            <button type="button" class="btn btn-primary blink-cta-btn" style="font-size: 14.5px; padding: 11px 18px;" onclick="advanceWorkflowStep('MGR_APPROVED')">
+              🏆 ผจก. กดอนุมัติปิดรอบเอกสาร
+            </button>
+          `;
+        }
+      } else if (wfState === "MO_ACK" || wfState === 3) {
+        banner.classList.add("mgr-turn");
+        iconEl.textContent = "👔";
+        roleTag.className = "tag tag-fixed";
+        roleTag.textContent = `🔔 ขั้นตอนที่ 4: ถึงคิว ผจก. แผนก (${state.notifyConfig.managerName})`;
+        headline.textContent = `MT/QA รับทราบงาน MO แล้ว — รอ ผจก. แผนกอนุมัติปิดรอบ!`;
+        subtext.textContent = "สามารถตรวจสอบรายละเอียดการซ่อมในเมนู MO Log และกดอนุมัติปิดรอบได้ทันที";
+        ctaBox.innerHTML = `
+          <button type="button" class="btn btn-primary blink-cta-btn" style="font-size: 14.5px; padding: 11px 18px;" onclick="advanceWorkflowStep('MGR_APPROVED')">
+            🏆 ผจก. กดอนุมัติปิดรอบเอกสาร
+          </button>
+        `;
+      } else if (wfState === "MGR_APPROVED" || wfState === 4) {
+        banner.classList.add("all-done");
+        iconEl.textContent = "✅";
+        roleTag.className = "tag tag-normal";
+        roleTag.textContent = "✔ เสร็จสมบูรณ์ครบทุกขั้นตอน (Approved)";
+        headline.textContent = `รอบนี้ดำเนินการครบถ้วนแล้ว (พนักงานตรวจ ➡️ หัวหน้าไลน์เซ็น ➡️ ผจก. อนุมัติ)`;
+        subtext.textContent = `ผู้ตรวจ: ${rec.inspector} | หัวหน้าไลน์: ${rec.leaderName || "-"} | อนุมัติเมื่อ: ${rec.mgrApprovedAt || "-"}`;
+        ctaBox.innerHTML = `
+          <button type="button" class="btn btn-outline btn-sm" onclick="switchTab('audit')">📄 ดูใบรายงาน Audit</button>
+        `;
+      }
+
+      // Show other pending lines/shifts in the factory so Line Leader / Manager never misses any shift
+      const allPending = getAllPendingWorkflowTasks().filter((t) => t.key !== getRecordKey(state.currentLine, state.currentDate, state.currentShift));
+      if (allPending.length > 0) {
+        queueBox.style.display = "flex";
+        queueBox.innerHTML =
+          `<span style="font-size: 12px; font-weight: 800; color: var(--navy-900); align-self: center;">📌 คิวงานไลน์/กะอื่นที่รอเซ็นชื่อ (${allPending.length} รายการ):</span>` +
+          allPending
+            .map(
+              (t) => `
+              <button type="button" class="queue-chip" onclick="jumpToPendingTask('${t.lineCode}', '${t.dateStr}', '${t.shiftStr}')">
+                <span>${t.hasMo ? "🔴" : "🟡"}</span>
+                <span>Line ${t.lineCode} (กะ ${t.shiftStr} | ${t.dateStr}) — <strong>${t.roleLabel}</strong></span>
+              </button>
+            `
+            )
+            .join("");
+      } else {
+        queueBox.style.display = "none";
+        queueBox.innerHTML = "";
+      }
+    }
+
+    function playAlertChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
     }
 
     function toggleMobileSidebar(forceState) {
@@ -2387,7 +2784,8 @@
       closeLeaderSignModal();
       renderWorkflowStepper();
       renderAuditSheet();
-      showToast(`หัวหน้าไลน์ (${leaderName}) เซ็นรับรองและส่งต่อให้ ผจก. เรียบร้อย!`, "success");
+      playAlertChime();
+      showToast(`หัวหน้าไลน์ (${leaderName}) เซ็นรับรองแล้ว! สถานะบนเว็บเปลี่ยนเป็นคิว ผจก. แผนกทันที`, "success");
 
       triggerManagerNotification(line, rec);
     }
@@ -2398,11 +2796,13 @@
       if (targetState === "MO_ACK") {
         rec.workflowStep = "MO_ACK";
         rec.moAckAt = nowStr;
-        showToast("ฝ่ายซ่อมบำรุง (MT) / QA รับทราบงาน MO เรียบร้อยแล้ว", "success");
+        playAlertChime();
+        showToast("ฝ่ายซ่อมบำรุง (MT) / QA รับทราบงาน MO เรียบร้อยแล้ว — ส่งต่อคิว ผจก. แผนก", "success");
       } else if (targetState === "MGR_APPROVED") {
         rec.workflowStep = "MGR_APPROVED";
         if (!rec.moAckAt && hasMoAlertInRecord(rec)) rec.moAckAt = nowStr;
         rec.mgrApprovedAt = nowStr;
+        playAlertChime();
         showToast(`${state.notifyConfig.managerName} อนุมัติปิดรอบเอกสารสมบูรณ์ 100%!`, "success");
       }
       persistState();
@@ -2698,7 +3098,8 @@
       renderDailyChecklist();
       renderKpiSummary();
       renderAuditSheet();
-      showToast(`บันทึกผลตรวจของพนักงาน (${inspector}) และส่งต่อถึงหัวหน้าไลน์แล้ว!`, "success");
+      playAlertChime();
+      showToast(`บันทึกผลตรวจของพนักงาน (${inspector}) แล้ว! แถบแจ้งเตือนด้านบนเปลี่ยนเป็นคิวของหัวหน้าไลน์ทันที`, "success");
 
       if (hasMoAlertInRecord(record)) {
         triggerManagerNotification(line, record);
