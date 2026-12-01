@@ -1785,178 +1785,38 @@
   </div>
 
   <!-- =======================================================================
-       MODAL 1: ABNORMAL / MO REPORT POP-UP
+       MODAL 5: LINE LEADER VERIFICATION & SIGNATURE MODAL (หัวหน้าไลน์เซ็นรับรอง)
        ======================================================================= -->
-  <div class="modal-backdrop" id="abnormal-modal">
-    <div class="modal-box">
-      <div class="modal-header" style="background: #991b1b;">
-        <div style="font-weight: 700; font-size: 15.5px;">🚨 บันทึกรายละเอียดความผิดปกติ / ปัญหา NG / แจ้งซ่อม (MO)</div>
-        <button type="button" onclick="closeAbnormalModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
-      </div>
-      <form onsubmit="saveAbnormalModal(event)">
-        <div class="modal-body">
-          <input type="hidden" id="ab-device-id" />
-          <div style="background: var(--red-50); border: 1px solid var(--red-border); padding: 10px 12px; border-radius: 8px;">
-            <div style="font-size: 12px; color: var(--red-600); font-weight: 700;">อุปกรณ์ที่พบปัญหา NG:</div>
-            <div id="ab-device-label" style="font-size: 14.5px; font-weight: 700; color: var(--slate-900); margin-top: 2px;"></div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">สถานะการดำเนินการปัจจุบัน *</label>
-            <select id="ab-status" class="form-control">
-              <option value="ABNORMAL">🔴 ผิดปกติ / พบปัญหา NG (รอแจ้งซ่อม / อยู่ระหว่างตรวจสอบ)</option>
-              <option value="MO_ISSUED">🟡 แจ้ง MO เพื่อแก้ไขแล้ว (ออกใบแจ้งซ่อมแล้ว)</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">สาเหตุปัญหา NG ที่พบ (Root Cause) *</label>
-            <input type="text" id="ab-cause" class="form-control" required placeholder="เช่น Sensor ไม่ตรวจจับชิ้นงาน, ขายึดหลวม, สะเก็ดเชื่อมบังเลนส์..." />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">วิธีการแก้ไขเบื้องต้น (Corrective Action) *</label>
-            <input type="text" id="ab-action" class="form-control" required placeholder="เช่น ทำความสะอาดหัวเซนเซอร์, แจ้งช่าง MT ปรับตั้งระยะ..." />
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-            <div class="form-group">
-              <label class="form-label">เลขที่ใบแจ้งซ่อม (MO Number)</label>
-              <input type="text" id="ab-mo-no" class="form-control" placeholder="เช่น MO-2026-1105" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">ผู้รับผิดชอบ (Responsible) *</label>
-              <input type="text" id="ab-responsible" class="form-control" required value="Maintenance (MT) / PD2" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">กำหนดเสร็จ (Due Date) *</label>
-            <input type="date" id="ab-due-date" class="form-control" required />
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" onclick="closeAbnormalModal()">ยกเลิก</button>
-          <button type="submit" class="btn btn-primary">💾 บันทึกและส่งเข้าวิเคราะห์ NG / MO Log</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- =======================================================================
-       MODAL 2: ADD / EDIT PRODUCTION LINE & POKAYOKE DEVICES
-       ======================================================================= -->
-  <div class="modal-backdrop" id="line-modal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <div id="line-modal-heading" style="font-weight: 700; font-size: 15.5px;">🏭 เพิ่มไลน์ผลิตใหม่ในโรงงาน</div>
-        <button type="button" onclick="closeLineModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
-      </div>
-      <form onsubmit="saveProductionLine(event)">
-        <div class="modal-body">
-          <input type="hidden" id="line-form-mode" value="ADD" />
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-            <div class="form-group">
-              <label class="form-label">แผนก (Department) *</label>
-              <input type="text" id="line-dept-input" class="form-control" required value="APRON ASSEMBLY" placeholder="เช่น APRON ASSEMBLY" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">ส่วนงาน (Section) *</label>
-              <input type="text" id="line-section-input" class="form-control" required value="Assembly / Production" placeholder="เช่น Assembly" />
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 120px 1fr; gap: 10px;">
-            <div class="form-group">
-              <label class="form-label">รหัสไลน์ (Code) *</label>
-              <input type="text" id="line-code-input" class="form-control" required placeholder="เช่น 062" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">ชื่อไลน์ผลิต (Line Name) *</label>
-              <input type="text" id="line-name-input" class="form-control" required placeholder="เช่น FRONT SIDE MEMBER ASSY (062)" />
-            </div>
-          </div>
-
-          <div style="border-top: 1px solid var(--slate-200); padding-top: 10px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <label class="form-label">รายการอุปกรณ์ตรวจจับ Pokayoke ประจำไลน์ *</label>
-              <button type="button" class="btn btn-success btn-sm" onclick="addDeviceFieldRow()">➕ เพิ่มอุปกรณ์</button>
-            </div>
-            <div id="device-fields-list" style="display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow-y: auto;"></div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" onclick="closeLineModal()">ยกเลิก</button>
-          <button type="submit" class="btn btn-primary">💾 บันทึกข้อมูลไลน์ผลิต</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- =======================================================================
-       MODAL 3: QUICK ADD POKAYOKE ITEM TO CURRENT LINE
-       ======================================================================= -->
-  <div class="modal-backdrop" id="quick-item-modal">
-    <div class="modal-box" style="max-width: 480px;">
-      <div class="modal-header">
-        <div style="font-weight: 700; font-size: 15.5px;">➕ เพิ่มรายการอุปกรณ์ Pokayoke ในไลน์นี้</div>
-        <button type="button" onclick="closeQuickAddItemModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
-      </div>
-      <form onsubmit="saveQuickAddItem(event)">
-        <div class="modal-body">
-          <div style="background: var(--blue-50); border: 1px solid #bfdbfe; padding: 9px 12px; border-radius: 8px; font-size: 13px;">
-            <strong>ไลน์ผลิตที่เลือก:</strong> <span id="quick-item-line-label" style="color: var(--blue-700); font-weight: 700;"></span>
-          </div>
-          <div class="form-group">
-            <label class="form-label">ชื่ออุปกรณ์ตรวจจับ (Pokayoke Equipment Name) *</label>
-            <input type="text" id="quick-item-name" class="form-control" required placeholder="เช่น Distance laser sensor. #5 SP-90 หรือ Checking jig #2" />
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" onclick="closeQuickAddItemModal()">ยกเลิก</button>
-          <button type="submit" class="btn btn-primary">➕ เพิ่มรายการอุปกรณ์</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- =======================================================================
-       MODAL 4: REAL-TIME MANAGER NOTIFICATION ALERT POP-UP
-       ======================================================================= -->
-  <div class="modal-backdrop" id="manager-alert-modal">
-    <div class="modal-box" style="max-width: 540px;">
-      <div class="modal-header" id="mgr-modal-header" style="background: #15803d;">
-        <div style="font-weight: 700; font-size: 15.5px;">🔔 ส่งแจ้งเตือนถึง ผจก. แผนกเรียบร้อยแล้ว!</div>
-        <button type="button" onclick="closeManagerAlertModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
+  <div class="modal-backdrop" id="leader-sign-modal">
+    <div class="modal-box" style="max-width: 500px;">
+      <div class="modal-header" style="background: #1d4ed8;">
+        <div style="font-weight: 700; font-size: 15.5px;">✍️ หัวหน้าไลน์ (Line Leader) ตรวจสอบ &amp; เซ็นรับรอง</div>
+        <button type="button" onclick="closeLeaderSignModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
       </div>
       <div class="modal-body">
-        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 13px; background: var(--slate-50); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--slate-200);">
-          <div><strong>ผู้รับแจ้งเตือน (ผจก.):</strong> <span id="alert-mgr-target" style="color: var(--blue-700); font-weight: 700;"></span></div>
-          <div><strong>ช่องทาง:</strong> <span id="alert-mgr-channel" class="tag tag-normal"></span></div>
+        <div style="background: var(--blue-50); border: 1px solid #bfdbfe; padding: 10px 12px; border-radius: 8px; font-size: 13px;">
+          <div><strong>พนักงานผู้ตรวจเช็ค:</strong> <span id="ldr-modal-operator" style="color: var(--navy-900); font-weight: 700;">-</span></div>
+          <div style="margin-top: 4px;"><strong>สรุปผลการตรวจ:</strong> <span id="ldr-modal-summary" style="color: var(--blue-700); font-weight: 700;">-</span></div>
         </div>
 
-        <div class="phone-alert-card">
-          <div class="line-chat-header">
-            <span>📱 Smart E-Pokayoke Bot (แจ้งเตือนมือถือ ผจก. แผนก)</span>
-            <span id="alert-time-badge">เมื่อสักครู่</span>
-          </div>
-          <div class="line-chat-body">
-            <div class="line-bubble" id="alert-message-bubble"></div>
-          </div>
+        <div class="form-group">
+          <label class="form-label" for="ldr-modal-name">ชื่อหัวหน้าไลน์ / หัวหน้ากลุ่ม (Line Leader) *</label>
+          <input type="text" id="ldr-modal-name" class="form-control" placeholder="พิมพ์ชื่อหัวหน้าไลน์ผู้ตรวจสอบ..." />
         </div>
 
-        <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between;">
-          <button type="button" class="btn btn-success" style="flex: 1;" onclick="copyAlertMessage()">
-            📋 คัดลอกข้อความส่งเข้ากลุ่ม LINE
-          </button>
-          <a id="alert-mailto-link" href="#" class="btn btn-primary" style="flex: 1; text-decoration: none;">
-            ✉️ ส่งอีเมลแจ้ง ผจก. ทันที
-          </a>
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label class="form-label">ลายเซ็นหัวหน้าไลน์ (Line Leader Signature) *</label>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearLeaderSignaturePad()">🧹 ล้างลายเซ็น</button>
+          </div>
+          <div class="sig-canvas-frame">
+            <canvas id="leader-signature-canvas" width="440" height="120" style="width: 100%; height: 120px; display: block; cursor: crosshair;"></canvas>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline" onclick="closeManagerAlertModal()">ปิดหน้าต่าง</button>
+        <button type="button" class="btn btn-outline" onclick="closeLeaderSignModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" onclick="confirmLeaderSignOff()">✅ ยืนยันเซ็นรับรอง &amp; ส่งต่อ ผจก. แผนก</button>
       </div>
     </div>
   </div>
@@ -2348,10 +2208,24 @@
         roleTag.className = "tag tag-mo";
         roleTag.textContent = "👉 ขั้นตอนที่ 1: คิวของพนักงานผู้ตรวจ (Operator)";
         headline.textContent = "รอพนักงานตรวจเช็คอุปกรณ์ Pokayoke และเซ็นชื่อส่งงาน";
-        subtext.textContent = "ตรวจเช็คครบทุกข้อและเซ็นชื่อด้านล่าง จากนั้นกดบันทึกเพื่อแจ้งเตือนส่งต่อให้หัวหน้าไลน์";
+        subtext.textContent = "ตรวจเช็คครบทุกข้อและเซ็นชื่อด้านล่าง จากนั้นกดบันทึกเพื่อเด้งแจ้งเตือนส่งต่อให้หัวหน้าไลน์";
+        ctaBox.innerHTML = `
+          <button type="button" class="btn btn-primary blink-cta-btn" style="font-size: 14px; padding: 10px 16px;" onclick="switchTab('daily'); document.getElementById('daily-inspector-input').focus();">
+            📝 ไปกรอกผลตรวจ &amp; เซ็นชื่อ (พนักงาน)
+          </button>
+        `;
+      } else if (wfState === "LEADER_PENDING" || wfState === 2) {
+        if (hasMo) banner.classList.add("urgent");
+        iconEl.textContent = hasMo ? "🚨" : "👷";
+        roleTag.className = hasMo ? "tag tag-abnormal" : "tag tag-mo";
+        roleTag.textContent = "🔔 ขั้นตอนที่ 2: ถึงคิวหัวหน้าไลน์ (Line Leader) — รอตรวจสอบ & เซ็นรับรอง!";
+        headline.textContent = hasMo
+          ? `ด่วน! พนักงาน (${rec.inspector}) ตรวจพบปัญหา NG / แจ้ง MO — รอหัวหน้าไลน์ตรวจสอบ`
+          : `พนักงาน (${rec.inspector}) ตรวจเช็คและเซ็นส่งแล้ว — รอหัวหน้าไลน์เซ็นรับรอง!`;
+        subtext.textContent = "กรุณากดปุ่มด้านขวาเพื่อตรวจสอบผลและลงลายมือชื่อส่งต่อให้ ผจก. แผนก";
         ctaBox.innerHTML = `
           <button type="button" class="btn ${hasMo ? "btn-primary" : "btn-success"} blink-cta-btn" style="font-size: 14.5px; padding: 11px 18px;" onclick="switchTab('daily'); openLeaderSignModal();">
-            ✍️ หัวหน้าไลน์กดเซ็นรับรองทันที
+            ✍️ หัวหน้าไลน์กดตรวจสอบ &amp; เซ็นรับรองทันที
           </button>
         `;
       } else if (wfState === "LEADER_SIGNED") {
@@ -2747,12 +2621,13 @@
         else if (st === "ABNORMAL" || st === "MO_ISSUED") cNg++;
       });
 
-      document.getElementById("ldr-modal-operator").textContent = `${rec.inspector} (${rec.submittedAt})`;
+      document.getElementById("ldr-modal-operator").textContent = `${rec.inspector || "-"} (${rec.submittedAt || "ยังไม่บันทึก"})`;
       document.getElementById("ldr-modal-summary").textContent = `ปกติ ${cNormal} จุด | ผิดปกติ/MO ${cNg} จุด`;
       document.getElementById("ldr-modal-name").value = presetLeader;
 
       clearLeaderSignaturePad();
-      document.getElementById("leader-sign-modal").classList.add("open");
+      const modal = document.getElementById("leader-sign-modal");
+      if (modal) modal.classList.add("open");
     }
 
     function closeLeaderSignModal() {
