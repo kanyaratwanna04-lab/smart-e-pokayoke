@@ -1,46 +1,1257 @@
-<!-- ... existing code ... -->
-      } else if (wfState === "LEADER_SIGNED") {
-        if (hasMo) {
-          banner.classList.add("urgent");
-          iconEl.textContent = "🔧";
-          roleTag.className = "tag tag-abnormal";
-          roleTag.textContent = "🚨 แจ้งเตือนถึงแผนก Jig / MTN — มีการเปิด MO แจ้งซ่อมด่วน!";
-          headline.textContent = `หัวหน้าไลน์ (${rec.leaderName}) เปิดแจ้ง MO แล้ว — รอแผนก Jig / MTN เข้าตรวจสอบและแก้ไข`;
-          subtext.textContent = "เมื่อแผนก Jig / MTN รับทราบหรือดำเนินการแก้ไขเสร็จแล้ว สามารถกดยืนยันเพื่อส่งต่อ ผจก. อนุมัติปิดรอบ";
-          ctaBox.innerHTML = `
-            <button type="button" class="btn btn-primary blink-cta-btn" style="font-size: 14px; padding: 10px 16px;" onclick="advanceWorkflowStep('MO_ACK')">🔧 Jig / MTN กดรับทราบงาน MO</button>
-            <button type="button" class="btn btn-success" onclick="advanceWorkflowStep('MGR_APPROVED')">🏆 ผจก. อนุมัติปิดรอบ</button>
-          `;
-        } else {
-          banner.classList.add("mgr-turn");
-          iconEl.textContent = "👔";
-<!-- ... existing code ... -->
-      } else if (wfState === "MO_ACK" || wfState === 3) {
-        banner.classList.add("mgr-turn");
-        iconEl.textContent = "👔";
-        roleTag.className = "tag tag-fixed";
-        roleTag.textContent = `🔔 ขั้นตอนที่ 4: ถึงคิว ผจก. แผนก (${state.notifyConfig.managerName})`;
-        headline.textContent = `แผนก Jig / MTN รับทราบงาน MO แล้ว — รอ ผจก. แผนกอนุมัติปิดรอบ!`;
-        subtext.textContent = "สามารถตรวจสอบรายละเอียดการซ่อมในเมนู MO Log และกดอนุมัติปิดรอบได้ทันที";
-        ctaBox.innerHTML = `
-          <button type="button" class="btn btn-primary blink-cta-btn" style="font-size: 14.5px; padding: 11px 18px;" onclick="advanceWorkflowStep('MGR_APPROVED')">
-            🏆 ผจก. กดอนุมัติปิดรอบเอกสาร
-          </button>
-        `;
-      } else if (wfState === "MGR_APPROVED" || wfState === 4) {
-<!-- ... existing code ... -->
-            <div class="wf-step" id="wf-step-mo" style="display: none;">
-              <div class="wf-num">!</div>
-              <div>
-                <div style="font-size: 12.5px; font-weight: 700;">แผนก Jig / MTN (รับงานแจ้ง MO)</div>
-                <div id="wf-desc-mo" style="font-size: 11px; color: var(--slate-500);">รอ Jig / MTN ดำเนินการแก้ไข</div>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart E-Pokayoke Control System – ระบบบันทึกและติดตามสถานะ Pokayoke ออนไลน์</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & TYPOGRAPHY (Industrial Lean Smart Factory Theme)
+       ========================================================================= */
+    :root {
+      --navy-900: #0f172a;
+      --navy-800: #1e293b;
+      --blue-700: #1d4ed8;
+      --blue-600: #2563eb;
+      --blue-50: #eff6ff;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --white: #ffffff;
+
+      --green-600: #16a34a;
+      --green-50: #f0fdf4;
+      --green-border: #bbf7d0;
+
+      --red-600: #dc2626;
+      --red-50: #fef2f2;
+      --red-border: #fecaca;
+
+      --amber-600: #d97706;
+      --amber-50: #fffbeb;
+      --amber-border: #fde68a;
+
+      --teal-600: #0d9488;
+      --teal-50: #f0fdfa;
+      --teal-border: #99f6e4;
+
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", "Sarabun", sans-serif;
+      background-color: var(--slate-100);
+      color: var(--slate-900);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================================================
+       2. SIDEBAR & APP SHELL LAYOUT
+       ========================================================================= */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .sidebar {
+      width: 275px;
+      background: linear-gradient(180deg, var(--navy-900) 0%, var(--navy-800) 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 120;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-brand {
+      padding: 18px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .sidebar-nav {
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .nav-btn {
+      width: 100%;
+      background: transparent;
+      color: #cbd5e1;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .nav-btn.active {
+      background: var(--blue-600);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    .nav-step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .nav-btn.active .nav-step-badge {
+      background: #ffffff;
+      color: var(--blue-700);
+    }
+
+    .nav-count-pill {
+      margin-left: auto;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .sidebar-footer {
+      padding: 14px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .main-area {
+      flex: 1;
+      margin-left: 275px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--white);
+      border-bottom: 1px solid var(--slate-200);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 90;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      background: var(--slate-100);
+      border: 1px solid var(--slate-300);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 110;
+    }
+
+    .sidebar-overlay.open {
+      display: block;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+    }
+
+    /* =========================================================================
+       3. VISUAL ANDON ACTION BANNER (ไฟกระพริบแจ้งเตือนตามขั้นตอนอนุมัติ)
+       ========================================================================= */
+    @keyframes andonBlinkAmber {
+      0%, 100% {
+        background-color: #fffbeb;
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35);
+      }
+      50% {
+        background-color: #fef3c7;
+        border-color: #d97706;
+        box-shadow: 0 0 18px 3px rgba(245, 158, 11, 0.45);
+      }
+    }
+
+    @keyframes andonBlinkRed {
+      0%, 100% {
+        background-color: #fef2f2;
+        border-color: #ef4444;
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+      }
+      50% {
+        background-color: #fee2e2;
+        border-color: #dc2626;
+        box-shadow: 0 0 20px 4px rgba(239, 68, 68, 0.55);
+      }
+    }
+
+    @keyframes andonBlinkBlue {
+      0%, 100% {
+        background-color: #eff6ff;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.35);
+      }
+      50% {
+        background-color: #dbeafe;
+        border-color: #1d4ed8;
+        box-shadow: 0 0 18px 3px rgba(37, 99, 235, 0.45);
+      }
+    }
+
+    @keyframes pulseBtnScale {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .andon-banner {
+      border: 2.5px solid #f59e0b;
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: andonBlinkAmber 1.5s infinite ease-in-out;
+    }
+
+    .andon-banner.urgent {
+      animation: andonBlinkRed 1.1s infinite ease-in-out;
+    }
+
+    .andon-banner.mgr-turn {
+      animation: andonBlinkBlue 1.5s infinite ease-in-out;
+    }
+
+    .andon-banner.completed {
+      animation: none;
+      background: var(--green-50);
+      border-color: var(--green-600);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .blink-cta-btn {
+      animation: pulseBtnScale 1.2s infinite ease-in-out;
+      font-weight: 800;
+    }
+
+    .pending-queue-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+    }
+
+    .queue-chip {
+      background: var(--amber-50);
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      animation: andonBlinkAmber 1.6s infinite;
+    }
+
+    /* =========================================================================
+       4. CARDS, FORMS, BUTTONS, TABLES & BADGES
+       ========================================================================= */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy-900);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--slate-700);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1.5px solid var(--slate-300);
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      color: var(--slate-900);
+      background: var(--white);
+      font-family: inherit;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--blue-600);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .btn-primary {
+      background: var(--blue-600);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue-700);
+    }
+
+    .btn-success {
+      background: var(--green-600);
+      color: #ffffff;
+    }
+    .btn-success:hover:not(:disabled) {
+      background: #15803d;
+    }
+
+    .btn-warning {
+      background: var(--amber-600);
+      color: #ffffff;
+    }
+    .btn-warning:hover:not(:disabled) {
+      background: #b45309;
+    }
+
+    .btn-danger {
+      background: var(--red-600);
+      color: #ffffff;
+    }
+
+    .btn-outline {
+      background: var(--white);
+      border-color: var(--slate-300);
+      color: var(--slate-700);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: var(--slate-50);
+      border-color: var(--slate-500);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate-500);
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th {
+      background: var(--slate-100);
+      color: var(--slate-700);
+      font-weight: 800;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--slate-200);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--slate-200);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .row-normal { background-color: #f0fdf4; }
+    .row-abnormal { background-color: #fef2f2; }
+    .row-mo { background-color: #fffbeb; }
+    .row-fixed { background-color: #f0fdfa; }
+
+    .status-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .st-btn {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1.5px solid var(--slate-300);
+      background: var(--white);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .st-btn.active-normal {
+      background: var(--green-600);
+      border-color: var(--green-600);
+      color: #ffffff;
+    }
+
+    .st-btn.active-abnormal {
+      background: var(--red-600);
+      border-color: var(--red-600);
+      color: #ffffff;
+    }
+
+    .st-btn.active-mo {
+      background: var(--amber-600);
+      border-color: var(--amber-600);
+      color: #ffffff;
+    }
+
+    .st-btn.active-fixed {
+      background: var(--teal-600);
+      border-color: var(--teal-600);
+      color: #ffffff;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .tag-normal { background: var(--green-50); color: var(--green-600); border: 1px solid var(--green-border); }
+    .tag-abnormal { background: var(--red-50); color: var(--red-600); border: 1px solid var(--red-border); }
+    .tag-mo { background: var(--amber-50); color: var(--amber-600); border: 1px solid var(--amber-border); }
+    .tag-fixed { background: var(--teal-50); color: var(--teal-600); border: 1px solid var(--teal-border); }
+    .tag-pending { background: var(--slate-100); color: var(--slate-600); border: 1px solid var(--slate-300); }
+
+    /* =========================================================================
+       5. WORKFLOW STEPPER & SIGNATURE PAD
+       ========================================================================= */
+    .wf-stepper {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .wf-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--slate-200);
+      background: var(--slate-50);
+    }
+
+    .wf-step.current {
+      border-color: var(--blue-600);
+      background: var(--blue-50);
+    }
+
+    .wf-step.done {
+      border-color: var(--green-600);
+      background: var(--green-50);
+    }
+
+    .wf-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--slate-300);
+      color: var(--slate-900);
+      font-weight: 800;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .wf-step.current .wf-num {
+      background: var(--blue-600);
+      color: #ffffff;
+    }
+
+    .wf-step.done .wf-num {
+      background: var(--green-600);
+      color: #ffffff;
+    }
+
+    .sig-canvas-frame {
+      border: 1.5px dashed var(--slate-400);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    /* =========================================================================
+       6. VIEW SECTIONS, AUDIT MATRIX & MODALS
+       ========================================================================= */
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    .matrix-cell {
+      text-align: center;
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 5px 3px;
+      min-width: 24px;
+      border-right: 1px solid var(--slate-200);
+    }
+
+    .audit-header-box {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--slate-50);
+      border: 1.5px solid var(--slate-300);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 500px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    }
+
+    .modal-header {
+      background: var(--navy-900);
+      color: #ffffff;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--slate-50);
+      border-top: 1px solid var(--slate-200);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast-box {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast-item {
+      background: var(--navy-900);
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      max-width: 380px;
+    }
+
+    .toast-item.success { background: var(--green-600); }
+    .toast-item.error { background: var(--red-600); }
+    .toast-item.warning { background: var(--amber-600); }
+
+    @media (max-width: 960px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .main-area {
+        margin-left: 0;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+    }
+
+    @media print {
+      .sidebar, .topbar, .andon-banner, .pending-queue-strip, .no-print {
+        display: none !important;
+      }
+      .main-area {
+        margin-left: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleMobileSidebar(false)"></div>
+
+  <div class="app-shell">
+    <!-- =====================================================================
+         SIDEBAR NAVIGATION (เมนูหลัก 1-5 ด้านซ้าย)
+         ===================================================================== -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <div style="font-size: 15px; font-weight: 800; letter-spacing: 0.2px;">Smart E-Pokayoke</div>
+          <div style="font-size: 11px; color: #93c5fd;">Lean Digital Control System</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-btn active" data-view="daily" onclick="switchView('daily')">
+          <span class="nav-step-badge">1</span>
+          <span>บันทึกตรวจประจำวัน</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-view="mo" onclick="switchView('mo')">
+          <span class="nav-step-badge">2</span>
+          <span>วิเคราะห์ NG &amp; MO Log</span>
+          <span class="nav-count-pill" id="nav-mo-count">0</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-view="audit" onclick="switchView('audit')">
+          <span class="nav-step-badge">3</span>
+          <span>สรุปผล Audit (1–31)</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-view="lines" onclick="switchView('lines')">
+          <span class="nav-step-badge">4</span>
+          <span>จัดการไลน์ &amp; อุปกรณ์</span>
+          <span class="nav-count-pill" id="nav-line-count">2</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-view="notify" onclick="switchView('notify')">
+          <span class="nav-step-badge">5</span>
+          <span>ตั้งค่า ผจก. &amp; สำรองข้อมูล</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>📅 วันที่ระบบ: <strong id="sidebar-today-text" style="color: #fff;">-</strong></div>
+        <div style="margin-top: 4px;">👔 ผจก.: <strong id="sidebar-mgr-name" style="color: #93c5fd;">-</strong></div>
+      </div>
+    </aside>
+
+    <!-- =====================================================================
+         MAIN CONTENT AREA
+         ===================================================================== -->
+    <div class="main-area">
+      <header class="topbar">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" class="mobile-menu-btn" onclick="toggleMobileSidebar(true)">☰</button>
+          <div>
+            <div style="font-size: 15.5px; font-weight: 800; color: var(--navy-900);">ระบบตรวจสอบ Pokayoke ประจำไลน์ผลิต (E-Pokayoke)</div>
+            <div style="font-size: 12px; color: var(--slate-500);">ลดการใช้กระดาษ • แจ้งเตือนตามลำดับขั้น • ติดตามงานซ่อม MO Real-time</div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="markAllNormalQuick()">⚡ ปกติทั้งหมด</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="switchView('audit')">📊 ดูใบ Audit</button>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- ===================================================================
+             VISUAL ANDON ACTION BANNER (แถบไฟกระพริบแจ้งเตือนตามขั้นตอนอนุมัติ)
+             =================================================================== -->
+        <div class="andon-banner" id="global-andon-banner">
+          <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px;">
+            <div id="andon-icon" style="font-size: 28px; flex-shrink: 0;">🔔</div>
+            <div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 3px;">
+                <span class="tag tag-mo" id="andon-role-tag">ขั้นตอนที่ 1: คิวพนักงานผู้ตรวจ (Operator)</span>
+              </div>
+              <div id="andon-headline" style="font-size: 15px; font-weight: 800; color: var(--navy-900);">รอพนักงานดำเนินการตรวจสอบอุปกรณ์ Pokayoke</div>
+              <div id="andon-subtext" style="font-size: 12.5px; color: var(--slate-700);">กรุณาตรวจสอบอุปกรณ์ให้ครบทุกจุด และเซ็นชื่อบันทึกผลตรวจ</div>
+            </div>
+          </div>
+          <div id="andon-cta-box" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+        </div>
+
+        <div class="pending-queue-strip" id="pending-queue-strip" style="display: none;"></div>
+
+        <!-- ===================================================================
+             VIEW 1: DAILY INSPECTION CHECKLIST (หน้าหลักบันทึกตรวจประจำวัน)
+             =================================================================== -->
+        <section class="view-section active" id="view-daily">
+          <!-- แถบติดตามขั้นตอนการอนุมัติเอกสาร (Document Approval Workflow) -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔄 สถานะการส่งเอกสารและอนุมัติตามลำดับขั้น (Approval Workflow)</div>
+              <span class="tag tag-pending" id="wf-status-badge">ขั้นตอนที่ 1: รอพนักงานตรวจ &amp; เซ็นชื่อ</span>
+            </div>
+
+            <div class="wf-stepper">
+              <div class="wf-step current" id="wf-step-1">
+                <div class="wf-num">1</div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 800;">พนักงานผู้ตรวจ (Operator)</div>
+                  <div id="wf-desc-1" style="font-size: 11.5px; color: var(--slate-600);">รอตรวจสอบ &amp; เซ็นชื่อบันทึก</div>
+                </div>
+              </div>
+
+              <div class="wf-step" id="wf-step-2">
+                <div class="wf-num">2</div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 800;">หัวหน้าไลน์ (Line Leader)</div>
+                  <div id="wf-desc-2" style="font-size: 11.5px; color: var(--slate-600);">รอตรวจสอบ &amp; เซ็นรับรอง</div>
+                </div>
+              </div>
+
+              <div class="wf-step" id="wf-step-mo" style="display: none;">
+                <div class="wf-num">!</div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 800; color: var(--amber-600);">แผนก Jig / MTN (แจ้งซ่อม MO)</div>
+                  <div id="wf-desc-mo" style="font-size: 11.5px; color: var(--slate-600);">รอรับทราบ &amp; แก้ไขงาน MO</div>
+                </div>
+              </div>
+
+              <div class="wf-step" id="wf-step-3">
+                <div class="wf-num" id="wf-num-3">3</div>
+                <div>
+                  <div style="font-size: 13px; font-weight: 800;">ผจก. แผนก (Manager)</div>
+                  <div id="wf-desc-3" style="font-size: 11.5px; color: var(--slate-600);">รออนุมัติปิดรอบเอกสาร</div>
+                </div>
               </div>
             </div>
-            <div class="wf-step" id="wf-step-3">
-<!-- ... existing code ... -->
-  <!-- =======================================================================
-       MODAL 5: LINE LEADER VERIFICATION & SIGNATURE MODAL (หัวหน้าไลน์เซ็นรับรอง + เปิด MO หา Jig/MTN)
-       ======================================================================= -->
+
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 8px; border-top: 1px dashed var(--slate-200);">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-wf-leader" onclick="openLeaderSignModal()" disabled>✍️ 2. หัวหน้าไลน์ตรวจสอบ &amp; เซ็นชื่อ</button>
+              <button type="button" class="btn btn-warning btn-sm" id="btn-wf-mo" onclick="advanceWorkflowStep('MO_ACK')" style="display: none;">🔧 3. Jig / MTN รับทราบงาน MO</button>
+              <button type="button" class="btn btn-success btn-sm" id="btn-wf-mgr" onclick="advanceWorkflowStep('MGR_APPROVED')" disabled>🏆 ผจก. กดอนุมัติปิดรอบเอกสาร</button>
+            </div>
+          </div>
+
+          <!-- ตัวเลือกไลน์ผลิต วันที่ และกะการทำงาน -->
+          <div class="card">
+            <div class="filter-grid">
+              <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <label class="form-label" for="daily-line-select">🏭 เลือกไลน์ผลิต (Production Line)</label>
+                  <button type="button" class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 11px;" onclick="openLineModal()">➕ เพิ่มไลน์ใหม่</button>
+                </div>
+                <select id="daily-line-select" class="form-control" onchange="onFilterChanged()"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="daily-date-input">📅 วันที่ตรวจสอบ (Date)</label>
+                <input type="date" id="daily-date-input" class="form-control" onchange="onFilterChanged()" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="daily-shift-select">🕒 กะการทำงาน (Shift)</label>
+                <select id="daily-shift-select" class="form-control" onchange="onFilterChanged()">
+                  <option value="01">กะ 01 (Day Shift)</option>
+                  <option value="02">กะ 02 (Night Shift)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="quick-mgr-name-input">👔 ชื่อ ผจก. ผู้อนุมัติ (แก้ไขได้ทันที)</label>
+                <input type="text" id="quick-mgr-name-input" class="form-control" onchange="saveQuickManagerName(this.value)" />
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI สรุปผลของรอบตรวจปัจจุบัน -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">รายการตรวจทั้งหมด</div>
+              <div class="kpi-value" id="kpi-total" style="color: var(--navy-900);">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">ปกติ (Normal)</div>
+              <div class="kpi-value" id="kpi-normal" style="color: var(--green-600);">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">ผิดปกติ / แจ้ง MO</div>
+              <div class="kpi-value" id="kpi-abnormal" style="color: var(--red-600);">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">ยังไม่ตรวจ</div>
+              <div class="kpi-value" id="kpi-pending" style="color: var(--amber-600);">0</div>
+            </div>
+          </div>
+
+          <!-- ตารางรายการตรวจสอบ Pokayoke ประจำไลน์ -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" id="checklist-table-title">📋 รายการตรวจสอบ Pokayoke ประจำวัน</div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="openQuickItemModal()">➕ เพิ่มจุดตรวจใหม่</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="markAllNormalQuick()">✅ ติ๊กปกติทั้งหมด</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 50px;">ข้อ</th>
+                    <th>อุปกรณ์ Pokayoke &amp; วิธีการตรวจสอบ</th>
+                    <th style="width: 310px;">เลือกผลการตรวจสอบ</th>
+                    <th style="width: 140px;">สถานะปัจจุบัน</th>
+                    <th>หมายเหตุ / เลขที่ MO</th>
+                  </tr>
+                </thead>
+                <tbody id="checklist-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ส่วนลงชื่อพนักงานผู้ตรวจและเซ็นชื่ออิเล็กทรอนิกส์ (Operator Sign-off) -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">✍️ ขั้นตอนที่ 1: ลงชื่อพนักงานผู้ตรวจเช็ค (Operator Sign-Off)</div>
+              <span style="font-size: 12px; color: var(--slate-500);" id="last-saved-info">ยังไม่ได้บันทึก</span>
+            </div>
+
+            <div class="filter-grid" style="margin-bottom: 12px;">
+              <div class="form-group">
+                <label class="form-label" for="operator-name-input">ชื่อพนักงานผู้ตรวจเช็ค (Operator Name) *</label>
+                <input type="text" id="operator-name-input" class="form-control" placeholder="พิมพ์ชื่อ-นามสกุล พนักงานผู้ตรวจ..." />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="quick-leader-name-input">ชื่อหัวหน้าไลน์รับช่วงต่อ (Line Leader)</label>
+                <input type="text" id="quick-leader-name-input" class="form-control" placeholder="ระบุชื่อหัวหน้าไลน์ (ถ้ามี)..." />
+              </div>
+            </div>
+
+            <div class="form-group" style="max-width: 480px; margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label class="form-label">ลายเซ็นพนักงานผู้ตรวจ (ใช้นิ้วหรือเมาส์เซ็นในกรอบ) *</label>
+                <button type="button" class="btn btn-outline btn-sm" onclick="clearSignaturePad()">🧹 ล้างลายเซ็น</button>
+              </div>
+              <div class="sig-canvas-frame">
+                <canvas id="signature-canvas" width="460" height="120" style="width: 100%; height: 120px; display: block; cursor: crosshair;"></canvas>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+              <button type="button" class="btn btn-primary" onclick="submitDailyInspection()">💾 บันทึกผลตรวจสอบ &amp; ส่งต่อหัวหน้าไลน์</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 2: NG PARETO ANALYSIS & MO LOG TRACKER
+             =================================================================== -->
+        <section class="view-section" id="view-mo">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📊 วิเคราะห์สถิติอุปกรณ์ที่เกิดปัญหา NG / แจ้งซ่อม MO (NG Pareto Analysis)</div>
+            </div>
+            <div id="ng-pareto-container" style="display: flex; flex-direction: column; gap: 10px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔧 ทะเบียนติดตามใบแจ้งซ่อม MO (Jig / Maintenance MO Log)</div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>วันที่ / กะ</th>
+                    <th>ไลน์ผลิต</th>
+                    <th>อุปกรณ์ Pokayoke</th>
+                    <th>เลขที่ MO</th>
+                    <th>สาเหตุ / อาการเสีย</th>
+                    <th>ผู้รับผิดชอบ</th>
+                    <th>สถานะงานซ่อม</th>
+                    <th>จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="mo-log-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 3: MONTHLY AUDIT MATRIX (วันที่ 1-31 แยกกะ 01 / 02 เหมือนต้นฉบับ)
+             =================================================================== -->
+        <section class="view-section" id="view-audit">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📑 ใบตรวจสอบ Pokayoke ประจำเดือน (Monthly Pokayoke Audit Check Sheet)</div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;" class="no-print">
+                <select id="audit-line-select" class="form-control" style="width: auto;" onchange="renderAuditMatrix()"></select>
+                <input type="month" id="audit-month-input" class="form-control" style="width: auto;" onchange="renderAuditMatrix()" />
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ พิมพ์ใบ Audit</button>
+              </div>
+            </div>
+
+            <div class="audit-header-box" id="audit-doc-header"></div>
+
+            <div style="margin-bottom: 10px; font-size: 12.5px; color: var(--slate-700); display: flex; flex-wrap: wrap; gap: 14px;">
+              <span>สัญลักษณ์การตรวจ:</span>
+              <span><strong style="color: var(--green-600);">O</strong> = ปกติ (Normal)</span>
+              <span><strong style="color: var(--red-600);">X</strong> = ผิดปกติ / NG (Abnormal)</span>
+              <span><strong style="color: var(--amber-600);">△</strong> = แจ้งซ่อม MO (MO Issued)</span>
+              <span><strong style="color: var(--teal-600);">✔</strong> = แก้ไขเสร็จสมบูรณ์ (Fixed)</span>
+            </div>
+
+            <div class="table-wrap">
+              <table id="audit-matrix-table"></table>
+            </div>
+
+            <div id="audit-signoff-summary" style="margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;"></div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 4: LINE & POKAYOKE MASTER MANAGEMENT
+             =================================================================== -->
+        <section class="view-section" id="view-lines">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⚙️ จัดการรายชื่อไลน์ผลิตและรายการอุปกรณ์ Pokayoke</div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openLineModal()">➕ เพิ่มไลน์ผลิตใหม่</button>
+            </div>
+            <div id="line-master-container" style="display: flex; flex-direction: column; gap: 16px;"></div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 5: MANAGER SETTINGS & DATA BACKUP
+             =================================================================== -->
+        <section class="view-section" id="view-notify">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">👔 ตั้งค่าชื่อ ผจก. แผนก และหัวหน้าไลน์ประจำระบบ</div>
+            </div>
+            <div class="filter-grid">
+              <div class="form-group">
+                <label class="form-label" for="cfg-mgr-name">ชื่อ ผจก. แผนก (Manager Name)</label>
+                <input type="text" id="cfg-mgr-name" class="form-control" placeholder="เช่น ผจก. สมชาย ใจดี" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-default-leader">ชื่อหัวหน้าไลน์เริ่มต้น (Default Line Leader)</label>
+                <input type="text" id="cfg-default-leader" class="form-control" placeholder="เช่น หัวหน้าไลน์ วิชัย" />
+              </div>
+            </div>
+            <div style="margin-top: 12px;">
+              <button type="button" class="btn btn-primary" onclick="saveManagerConfig()">💾 บันทึกการตั้งค่า</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">💾 สำรองและกู้คืนข้อมูล (Export / Import JSON)</div>
+            </div>
+            <p style="font-size: 13px; color: var(--slate-600); margin-bottom: 12px;">
+              ข้อมูลทั้งหมดถูกบันทึกอัตโนมัติในเบราว์เซอร์ของเครื่องนี้ สามารถดาวน์โหลดไฟล์สำรองข้อมูล (.json) เก็บไว้หรือโอนย้ายข้ามเครื่องได้
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+              <button type="button" class="btn btn-success" onclick="exportBackupJson()">⬇️ ดาวน์โหลดไฟล์สำรองข้อมูล (.json)</button>
+              <label class="btn btn-outline" style="cursor: pointer;">
+                ⬆️ นำเข้าไฟล์สำรองข้อมูล (.json)
+                <input type="file" accept=".json" style="display: none;" onchange="importBackupJson(event)" />
+              </label>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 1: ABNORMAL / NG REPORT MODAL (สำหรับพนักงานติ๊กผิดปกติ)
+       ========================================================================= -->
+  <div class="modal-backdrop" id="abnormal-modal">
+    <div class="modal-box">
+      <div class="modal-header" style="background: var(--red-600);">
+        <div style="font-weight: 700; font-size: 15px;">🔴 บันทึกจุดผิดปกติ / NG (Operator Report)</div>
+        <button type="button" onclick="closeAbnormalModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background: var(--red-50); border: 1px solid var(--red-border); padding: 10px 12px; border-radius: 8px; font-size: 13px;">
+          <strong>อุปกรณ์ที่พบปัญหา:</strong> <span id="abn-device-title" style="color: var(--red-600); font-weight: 800;">-</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="abn-cause">ระบุอาการผิดปกติ / สาเหตุเบื้องต้นที่พบ *</label>
+          <input type="text" id="abn-cause" class="form-control" placeholder="เช่น เซ็นเซอร์ไม่ตัด, ไฟแสดงสถานะไม่ติด, จิ๊กหลวม..." />
+        </div>
+        <div style="font-size: 12px; color: var(--slate-600); background: var(--amber-50); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--amber-border);">
+          💡 เมื่อบันทึกผลตรวจแล้ว ระบบจะเด้งแจ้งเตือนไปที่ <strong>หัวหน้าไลน์ (Line Leader)</strong> เพื่อตัดสินใจเปิดใบแจ้งซ่อม MO หาแผนก Jig / MTN ต่อไป
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeAbnormalModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-danger" onclick="confirmAbnormalModal()">🔴 ยืนยันบันทึก NG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: ADD PRODUCTION LINE MODAL
+       ========================================================================= -->
+  <div class="modal-backdrop" id="line-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div style="font-weight: 700; font-size: 15px;">🏭 เพิ่มไลน์ผลิตใหม่ (Add Production Line)</div>
+        <button type="button" onclick="closeLineModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="new-line-code">รหัสไลน์ผลิต (Line Code) *</label>
+          <input type="text" id="new-line-code" class="form-control" placeholder="เช่น 062, 063, SMT-01" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-line-name">ชื่อไลน์ผลิต / รุ่นสินค้า *</label>
+          <input type="text" id="new-line-name" class="form-control" placeholder="เช่น Line 062 - Assy Valve" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-line-dept">แผนก / ฝ่าย (Department)</label>
+          <input type="text" id="new-line-dept" class="form-control" value="Production Dept. 4" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-line-template">รูปแบบรายการตรวจเริ่มต้น</label>
+          <select id="new-line-template" class="form-control">
+            <option value="standard">📋 ใช้ชุดอุปกรณ์มาตรฐาน (Sensor + Jig + Torque + Safety 4 จุด)</option>
+            <option value="copy_current">📑 คัดลอกรายการอุปกรณ์จากไลน์ที่เปิดอยู่ปัจจุบัน</option>
+            <option value="single">📝 สร้างรายการเริ่มต้น 1 ข้อ (ค่อยเพิ่มเองภายหลัง)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeLineModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" onclick="saveNewLine()">➕ สร้างไลน์ผลิต</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: QUICK ADD POKAYOKE ITEM MODAL
+       ========================================================================= -->
+  <div class="modal-backdrop" id="quick-item-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div style="font-weight: 700; font-size: 15px;">➕ เพิ่มรายการอุปกรณ์ Pokayoke</div>
+        <button type="button" onclick="closeQuickItemModal()" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="qi-name">ชื่ออุปกรณ์ / Pokayoke *</label>
+          <input type="text" id="qi-name" class="form-control" placeholder="เช่น Sensor เช็คตำแหน่ง Part B" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="qi-desc">รายละเอียดการทำงาน / วิธีเช็ค *</label>
+          <input type="text" id="qi-desc" class="form-control" placeholder="เช่น ทดสอบใส่ชิ้นงานผิดด้าน เครื่องต้องไม่ทำงาน" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="qi-freq">ความถี่ในการตรวจ</label>
+          <select id="qi-freq" class="form-control">
+            <option value="ก่อนเริ่มงาน / กะ">ก่อนเริ่มงาน / กะ</option>
+            <option value="ทุก 2 ชั่วโมง">ทุก 2 ชั่วโมง</option>
+            <option value="ทุกครั้งที่เปลี่ยน Model">ทุกครั้งที่เปลี่ยน Model</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeQuickItemModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" onclick="saveQuickItem()">💾 เพิ่มรายการ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 4: LINE LEADER VERIFICATION & SIGNATURE MODAL (หัวหน้าไลน์เซ็นรับรอง + เปิด MO หา Jig/MTN)
+       ========================================================================= -->
   <div class="modal-backdrop" id="leader-sign-modal">
     <div class="modal-box" style="max-width: 560px;">
       <div class="modal-header" style="background: #1d4ed8;">
@@ -108,34 +1319,592 @@
       </div>
     </div>
   </div>
-<!-- ... existing code ... -->
+
+  <div class="toast-box" id="toast-box"></div>
+
+  <!-- =========================================================================
+       JAVASCRIPT APPLICATION LOGIC
+       ========================================================================= -->
+  <script>
+    const STORAGE_KEY = "smart_epokayoke_state_v5";
+
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    const DEFAULT_STATE = {
+      currentLine: "060",
+      currentDate: getTodayStr(),
+      currentShift: "01",
+      notifyConfig: {
+        managerName: "ผจก. สมชาย ใจดี",
+        defaultLeaderName: ""
+      },
+      lines: {
+        "060": {
+          code: "060",
+          name: "Line 060 - Final Assembly A",
+          dept: "Production Dept. 4",
+          devices: [
+            { id: "d060-1", no: 1, name: "Sensor เช็คทิศทาง Part Housing (PK-01)", desc: "ทดสอบใส่ Part กลับด้าน เครื่องต้องล็อกและไฟแดงติดทันที", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d060-2", no: 2, name: "Jig Pin ป้องกันใส่สลับรุ่น Model A/B (PK-02)", desc: "ทดลองนำชิ้นงาน Model B วางบน Jig ต้องลงไม่สนิทและกดไม่ลง", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d060-3", no: 3, name: "Torque Controller นับจำนวนสกรู 4 จุด (PK-03)", desc: "ขันสกรูไม่ครบ 4 ตัว ระบบต้องล็อกไม่ปล่อยงานออก", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d060-4", no: 4, name: "Barcode Scanner เช็ค Serial ซ้ำ (PK-04)", desc: "สแกนบาร์โค้ดเดิมซ้ำ 2 ครั้ง หน้าจอต้องแจ้งเตือน Duplicate", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d060-5", no: 5, name: "Fiber Sensor เช็คการใส่สปริงด้านใน (PK-05)", desc: "ทดสอบไม่ใส่สปริง ระบบต้องร้องเตือนและหยุดการทำงาน", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d060-6", no: 6, name: "Pressure Switch เช็คแรงดันลมกระบอกสูบ (PK-06)", desc: "แรงดันลมต่ำกว่า 0.4 MPa เครื่องต้องตัดการทำงานอัตโนมัติ", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d060-7", no: 7, name: "Color Mark Sensor เช็คแต้มสี QC (PK-07)", desc: "ชิ้นงานไม่มีจุดแต้มสีผ่านกล้อง เซ็นเซอร์ต้องดีดลงกล่อง NG", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d060-8", no: 8, name: "Safety Light Curtain ม่านแสงนิรภัย (PK-08)", desc: "เอามือบังม่านแสงขณะเครื่องทำงาน เครื่องต้องหยุดทันที", freq: "ก่อนเริ่มงาน / กะ" }
+          ]
+        },
+        "061": {
+          code: "061",
+          name: "Line 061 - Sub Assembly B",
+          dept: "Production Dept. 4",
+          devices: [
+            { id: "d061-1", no: 1, name: "Photo Sensor เช็คการใส่ O-Ring (PK-01)", desc: "ไม่ใส่ O-Ring เครื่องกดต้องไม่ทำงานและขึ้นไฟแดง", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d061-2", no: 2, name: "Leak Tester ตรวจสอบแรงดันรั่ว (PK-02)", desc: "ทดสอบด้วย Master Leak ตัวรั่ว ต้องขึ้น NG ทันที", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d061-3", no: 3, name: "Limit Switch เช็คฝาครอบปิดสนิท (PK-03)", desc: "ปิดฝาไม่สนิท ระบบต้องตัดการทำงานของชุดกด", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d061-4", no: 4, name: "Proximity Sensor เช็คตำแหน่งแกนเพลา (PK-04)", desc: "ใส่แกนเพลาไม่สุดระยะ เซ็นเซอร์ต้องไม่ส่งสัญญาณผ่าน", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d061-5", no: 5, name: "Load Cell เช็คแรงกดอัดลูกปืน (PK-05)", desc: "แรงกดต่ำหรือสูงเกิน Spec ระบบต้องแจ้งเตือน NG", freq: "ก่อนเริ่มงาน / กะ" },
+            { id: "d061-6", no: 6, name: "Chute Gate ประตูคัดแยกงาน NG อัตโนมัติ (PK-06)", desc: "เมื่อผลตรวจเป็น NG ประตูช่องงานดีต้องปิดล็อกทันที", freq: "ก่อนเริ่มงาน / กะ" }
+          ]
+        }
+      },
+      records: {},
+      moLogs: []
+    };
+
+    let state = loadState();
+    let activeAbnormalDeviceId = null;
+
+    // Signature Canvas Variables
+    let opCanvas, opCtx, isDrawingOp = false, hasSignedOp = false;
+    let ldrCanvas, ldrCtx, isDrawingLdr = false, hasSignedLdr = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          parsed.currentDate = getTodayStr();
+          return parsed;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function getRecordKey(lineCode = state.currentLine, dateStr = state.currentDate, shift = state.currentShift) {
+      return `${lineCode}_${dateStr}_${shift}`;
+    }
+
+    function getCurrentRecord() {
+      const key = getRecordKey();
+      if (!state.records[key]) {
+        state.records[key] = {
+          line: state.currentLine,
+          date: state.currentDate,
+          shift: state.currentShift,
+          inspector: "",
+          leaderName: state.notifyConfig.defaultLeaderName || "",
+          statuses: {},
+          notes: {},
+          submittedAt: "",
+          signatureData: "",
+          leaderSignedAt: "",
+          leaderSignatureData: "",
+          moAckAt: "",
+          mgrApprovedAt: "",
+          workflowStep: "OPERATOR_PENDING"
+        };
+      }
+      return state.records[key];
+    }
+
+    function hasMoAlertInRecord(rec) {
+      if (!rec || !rec.statuses) return false;
+      return Object.values(rec.statuses).some((st) => st === "ABNORMAL" || st === "MO_ISSUED");
+    }
+
+    function hasIssuedMoInRecord(rec) {
+      if (!rec || !rec.statuses) return false;
+      return Object.values(rec.statuses).some((st) => st === "MO_ISSUED");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg, type = "info") {
+      const box = document.getElementById("toast-box");
+      const el = document.createElement("div");
+      el.className = `toast-item ${type}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    function playAlertChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       NAVIGATION, SIDEBAR & GLOBAL RENDER ORCHESTRATION
+       ========================================================================= */
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById("app-sidebar");
+      const ov = document.getElementById("sidebar-overlay");
+      if (!sb || !ov) return;
+      sb.classList.toggle("open", open);
+      ov.classList.toggle("open", open);
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll(".view-section").forEach((sec) => sec.classList.remove("active"));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.add("active");
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-view") === viewName);
+      });
+
+      toggleMobileSidebar(false);
+
+      if (viewName === "mo") renderMoView();
+      if (viewName === "audit") renderAuditMatrix();
+      if (viewName === "lines") renderLineMasterView();
+      if (viewName === "notify") renderSettingsView();
+    }
+
+    function onFilterChanged() {
+      state.currentLine = document.getElementById("daily-line-select").value;
+      state.currentDate = document.getElementById("daily-date-input").value || getTodayStr();
+      state.currentShift = document.getElementById("daily-shift-select").value;
+      persistState();
+      renderAll();
+    }
+
+    function renderAll() {
+      const lineSel = document.getElementById("daily-line-select");
+      if (lineSel) {
+        lineSel.innerHTML = Object.values(state.lines)
+          .map((l) => `<option value="${escapeHtml(l.code)}">${escapeHtml(l.name)}</option>`)
+          .join("");
+        lineSel.value = state.lines[state.currentLine] ? state.currentLine : Object.keys(state.lines)[0];
+        state.currentLine = lineSel.value;
+      }
+
+      const dateInput = document.getElementById("daily-date-input");
+      if (dateInput) dateInput.value = state.currentDate;
+
+      const shiftSel = document.getElementById("daily-shift-select");
+      if (shiftSel) shiftSel.value = state.currentShift;
+
+      const mgrQuick = document.getElementById("quick-mgr-name-input");
+      if (mgrQuick) mgrQuick.value = state.notifyConfig.managerName || "";
+
+      const sbToday = document.getElementById("sidebar-today-text");
+      if (sbToday) sbToday.textContent = state.currentDate;
+      const sbMgr = document.getElementById("sidebar-mgr-name");
+      if (sbMgr) sbMgr.textContent = state.notifyConfig.managerName || "-";
+
+      const openMoCount = state.moLogs.filter((m) => m.status !== "FIXED").length;
+      const navMo = document.getElementById("nav-mo-count");
+      if (navMo) navMo.textContent = openMoCount;
+      const navLine = document.getElementById("nav-line-count");
+      if (navLine) navLine.textContent = Object.keys(state.lines).length;
+
+      renderDailyChecklist();
+      renderWorkflowAndAndon();
+      renderAuditMatrix();
+    }
+
+    /* =========================================================================
+       VIEW 1: DAILY CHECKLIST & STATUS SELECTION
+       ========================================================================= */
+    function renderDailyChecklist() {
+      const line = state.lines[state.currentLine];
+      const rec = getCurrentRecord();
+      const tbody = document.getElementById("checklist-tbody");
+
+      document.getElementById("checklist-table-title").textContent =
+        `📋 รายการตรวจสอบ Pokayoke — ${line.name} (วันที่ ${state.currentDate} | กะ ${state.currentShift})`;
+
+      let normalCount = 0;
+      let abnormalCount = 0;
+      let pendingCount = 0;
+
+      tbody.innerHTML = line.devices
+        .map((dev) => {
+          const st = rec.statuses[dev.id] || "";
+          const note = rec.notes[dev.id] || "";
+
+          if (st === "NORMAL" || st === "FIXED") normalCount++;
+          else if (st === "ABNORMAL" || st === "MO_ISSUED") abnormalCount++;
+          else pendingCount++;
+
+          let rowCls = "";
+          let tagHtml = `<span class="tag tag-pending">⏳ รอตรวจ</span>`;
+          if (st === "NORMAL") {
+            rowCls = "row-normal";
+            tagHtml = `<span class="tag tag-normal">✔ ปกติ (O)</span>`;
+          } else if (st === "ABNORMAL") {
+            rowCls = "row-abnormal";
+            tagHtml = `<span class="tag tag-abnormal">✖ ผิดปกติ / NG (X)</span>`;
+          } else if (st === "MO_ISSUED") {
+            rowCls = "row-mo";
+            tagHtml = `<span class="tag tag-mo">🔧 แจ้ง MO (△)</span>`;
+          } else if (st === "FIXED") {
+            rowCls = "row-fixed";
+            tagHtml = `<span class="tag tag-fixed">✅ แก้ไขแล้ว (✔)</span>`;
+          }
+
+          return `
+            <tr class="${rowCls}">
+              <td style="text-align: center; font-weight: 800;">${dev.no}</td>
+              <td>
+                <div style="font-weight: 800; color: var(--navy-900);">${escapeHtml(dev.name)}</div>
+                <div style="font-size: 12px; color: var(--slate-600);">${escapeHtml(dev.desc)}</div>
+              </td>
+              <td>
+                <div class="status-group">
+                  <button type="button" class="st-btn ${st === "NORMAL" ? "active-normal" : ""}" onclick="setDeviceStatus('${dev.id}', 'NORMAL')">✔ ปกติ</button>
+                  <button type="button" class="st-btn ${st === "ABNORMAL" ? "active-abnormal" : ""}" onclick="openAbnormalModal('${dev.id}')">✖ ผิดปกติ / NG</button>
+                  ${st === "MO_ISSUED" || st === "FIXED" ? `<button type="button" class="st-btn ${st === "FIXED" ? "active-fixed" : ""}" onclick="setDeviceStatus('${dev.id}', 'FIXED')">✅ ซ่อมเสร็จ</button>` : ""}
+                </div>
+              </td>
+              <td>${tagHtml}</td>
+              <td style="font-size: 12.5px; color: var(--slate-700);">${escapeHtml(note || "-")}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      document.getElementById("kpi-total").textContent = line.devices.length;
+      document.getElementById("kpi-normal").textContent = normalCount;
+      document.getElementById("kpi-abnormal").textContent = abnormalCount;
+      document.getElementById("kpi-pending").textContent = pendingCount;
+
+      document.getElementById("operator-name-input").value = rec.inspector || "";
+      document.getElementById("quick-leader-name-input").value = rec.leaderName || state.notifyConfig.defaultLeaderName || "";
+      document.getElementById("last-saved-info").textContent = rec.submittedAt
+        ? `บันทึกล่าสุดเมื่อ ${rec.submittedAt} โดย ${rec.inspector}`
+        : "ยังไม่ได้บันทึกผลตรวจรอบนี้";
+    }
+
+    function setDeviceStatus(devId, status, noteText = "") {
+      const rec = getCurrentRecord();
+      rec.statuses[devId] = status;
+      if (noteText) rec.notes[devId] = noteText;
+      else if (status === "NORMAL") delete rec.notes[devId];
+      persistState();
+      renderAll();
+    }
+
+    function markAllNormalQuick() {
+      const line = state.lines[state.currentLine];
+      const rec = getCurrentRecord();
+      line.devices.forEach((d) => {
+        rec.statuses[d.id] = "NORMAL";
+        delete rec.notes[d.id];
+      });
+      persistState();
+      renderAll();
+      showToast("ติ๊กสถานะ 'ปกติ (O)' ครบทุกรายการเรียบร้อยแล้ว", "success");
+    }
+
+    function openAbnormalModal(devId) {
+      const line = state.lines[state.currentLine];
+      const dev = line.devices.find((d) => d.id === devId);
+      if (!dev) return;
+      activeAbnormalDeviceId = devId;
+      document.getElementById("abn-device-title").textContent = `${dev.no}. ${dev.name}`;
+      document.getElementById("abn-cause").value = getCurrentRecord().notes[devId] || "";
+      document.getElementById("abnormal-modal").classList.add("open");
+    }
+
+    function closeAbnormalModal() {
+      activeAbnormalDeviceId = null;
+      document.getElementById("abnormal-modal").classList.remove("open");
+    }
+
+    function confirmAbnormalModal() {
+      if (!activeAbnormalDeviceId) return;
+      const cause = document.getElementById("abn-cause").value.trim() || "พบความผิดปกติระหว่างตรวจสอบ";
+      setDeviceStatus(activeAbnormalDeviceId, "ABNORMAL", cause);
+      closeAbnormalModal();
+      showToast("บันทึกจุดผิดปกติ / NG แล้ว (เมื่อกดบันทึกผลตรวจ ระบบจะแจ้งหัวหน้าไลน์เพื่อเปิด MO)", "warning");
+    }
+
+    function submitDailyInspection() {
+      const line = state.lines[state.currentLine];
+      const rec = getCurrentRecord();
+      const operatorName = document.getElementById("operator-name-input").value.trim();
+      const leaderName = document.getElementById("quick-leader-name-input").value.trim();
+
+      const unchecked = line.devices.filter((d) => !rec.statuses[d.id]);
+      if (unchecked.length > 0) {
+        showToast(`กรุณาตรวจสอบให้ครบทุกข้อ (เหลืออีก ${unchecked.length} รายการ)`, "error");
+        return;
+      }
+
+      if (!operatorName) {
+        showToast("กรุณากรอกชื่อพนักงานผู้ตรวจเช็คก่อนบันทึก", "error");
+        document.getElementById("operator-name-input").focus();
+        return;
+      }
+
+      if (!hasSignedOp && !rec.signatureData) {
+        showToast("กรุณาเซ็นชื่อพนักงานผู้ตรวจในกรอบลายเซ็นก่อนกดบันทึก", "error");
+        return;
+      }
+
+      rec.inspector = operatorName;
+      if (leaderName) rec.leaderName = leaderName;
+      rec.submittedAt = new Date().toLocaleTimeString("th-TH");
+      if (hasSignedOp && opCanvas) {
+        rec.signatureData = opCanvas.toDataURL("image/png");
+      }
+      rec.workflowStep = "LEADER_PENDING";
+
+      persistState();
+      renderAll();
+      playAlertChime();
+
+      if (hasMoAlertInRecord(rec)) {
+        showToast("🚨 บันทึกผลเรียบร้อย! พบจุด NG — แถบแจ้งเตือนเด้งไปที่หัวหน้าไลน์เพื่อพิจารณาเปิด MO แล้ว", "warning");
+      } else {
+        showToast("✅ บันทึกผลตรวจสอบเรียบร้อย! แถบแจ้งเตือนเด้งไปที่หัวหน้าไลน์เพื่อเซ็นรับรองแล้ว", "success");
+      }
+    }
+
+    /* =========================================================================
+       WORKFLOW STEPPER, ANDON BLINKING BANNER & LINE LEADER / MO / MGR FLOW
+       ========================================================================= */
+    function renderWorkflowAndAndon() {
+      const rec = getCurrentRecord();
+      const wfState = rec.workflowStep || "OPERATOR_PENDING";
+      const hasNg = hasMoAlertInRecord(rec);
+      const hasMo = hasIssuedMoInRecord(rec);
+
+      const banner = document.getElementById("global-andon-banner");
+      const iconEl = document.getElementById("andon-icon");
+      const roleTag = document.getElementById("andon-role-tag");
+      const headline = document.getElementById("andon-headline");
+      const subtext = document.getElementById("andon-subtext");
+      const ctaBox = document.getElementById("andon-cta-box");
+
+      banner.className = "andon-banner";
+      ctaBox.innerHTML = "";
+
+      const step1El = document.getElementById("wf-step-1");
+      const step2El = document.getElementById("wf-step-2");
+      const stepMoEl = document.getElementById("wf-step-mo");
+      const step3El = document.getElementById("wf-step-3");
+      const num3El = document.getElementById("wf-num-3");
+      const badge = document.getElementById("wf-status-badge");
+
+      const btnLdr = document.getElementById("btn-wf-leader");
+      const btnMo = document.getElementById("btn-wf-mo");
+      const btnMgr = document.getElementById("btn-wf-mgr");
+
+      [step1El, step2El, stepMoEl, step3El].forEach((el) => el.classList.remove("current", "done"));
+
+      if (hasMo) {
+        stepMoEl.style.display = "flex";
+        num3El.textContent = "4";
+        btnMo.style.display = "inline-flex";
+      } else {
+        stepMoEl.style.display = "none";
+        num3El.textContent = "3";
+        btnMo.style.display = "none";
+      }
+
+      if (wfState === "OPERATOR_PENDING") {
+        step1El.classList.add("current");
+        badge.className = "tag tag-pending";
+        badge.textContent = "ขั้นตอนที่ 1: รอพนักงานตรวจ & เซ็นชื่อ";
+        btnLdr.disabled = true;
+        btnMo.disabled = true;
+        btnMgr.disabled = true;
+
+        iconEl.textContent = "📋";
+        roleTag.className = "tag tag-mo";
+        roleTag.textContent = "ขั้นตอนที่ 1: คิวพนักงานผู้ตรวจ (Operator)";
+        headline.textContent = `รอพนักงานตรวจสอบอุปกรณ์ Pokayoke (${state.lines[state.currentLine].name} กะ ${state.currentShift})`;
+        subtext.textContent = "ตรวจเช็คอุปกรณ์ให้ครบทุกจุด กรอกชื่อ และเซ็นลายเซ็นด้านล่างตาราง";
+      } else if (wfState === "LEADER_PENDING") {
+        step1El.classList.add("done");
+        step2El.classList.add("current");
+        badge.className = hasNg ? "tag tag-abnormal" : "tag tag-mo";
+        badge.textContent = hasNg
+          ? "ขั้นตอนที่ 2: พบ NG! รอหัวหน้าไลน์ตรวจสอบ & เปิดแจ้ง MO"
+          : "ขั้นตอนที่ 2: รอหัวหน้าไลน์ตรวจสอบ & เซ็นรับรอง";
+        btnLdr.disabled = false;
+        btnMo.disabled = true;
+        btnMgr.disabled = true;
+
+        if (hasNg) banner.classList.add("urgent");
+        iconEl.textContent = hasNg ? "🚨" : "✍️";
+        roleTag.className = hasNg ? "tag tag-abnormal" : "tag tag-mo";
+        roleTag.textContent = hasNg
+          ? "🚨 แจ้งเตือนถึงหัวหน้าไลน์ — พบจุดผิดปกติ (NG) รอพิจารณาเปิด MO!"
+          : "🔔 แจ้งเตือนถึงหัวหน้าไลน์ (Line Leader) — รอตรวจสอบ & เซ็นชื่อ";
+        headline.textContent = `พนักงาน (${rec.inspector}) บันทึกผลตรวจแล้ว — ถึงคิวหัวหน้าไลน์ตรวจสอบ`;
+        subtext.textContent = hasNg
+          ? "พบจุดผิดปกติ NG! กรุณากดปุ่มด้านขวาเพื่อตรวจสอบและเปิดใบแจ้งซ่อม MO หาแผนก Jig / MTN"
+          : "กรุณากดปุ่มด้านขวาเพื่อตรวจสอบรายการและเซ็นชื่อรับรองส่งต่อ ผจก. แผนก";
+        ctaBox.innerHTML = `<button type="button" class="btn btn-primary blink-cta-btn" onclick="openLeaderSignModal()">✍️ หัวหน้าไลน์กดตรวจสอบ &amp; เซ็นรับรองทันที</button>`;
+      } else if (wfState === "LEADER_SIGNED") {
+        step1El.classList.add("done");
+        step2El.classList.add("done");
+        btnLdr.disabled = true;
+
         if (hasMo) {
           stepMoEl.classList.add("current");
-          dMo.textContent = "รอแผนก Jig / MTN รับทราบงาน MO";
-          d3.textContent = "รอปิดงาน MO ก่อน ผจก. อนุมัติ";
           badge.className = "tag tag-abnormal";
-          badge.textContent = "ขั้นตอนที่ 3 (แจ้ง MO): หัวหน้าไลน์เปิด MO แล้ว — เด้งแจ้งเตือนแผนก Jig / MTN";
-          btnMo.textContent = "🔧 Jig / MTN รับทราบงาน MO";
+          badge.textContent = "ขั้นตอนที่ 3 (แจ้ง MO): รอแผนก Jig / MTN รับทราบงานซ่อม";
           btnMo.disabled = false;
           btnMgr.disabled = false;
+
+          banner.classList.add("urgent");
+          iconEl.textContent = "🔧";
+          roleTag.className = "tag tag-abnormal";
+          roleTag.textContent = "🚨 แจ้งเตือนถึงแผนก Jig / MTN — มีการเปิด MO แจ้งซ่อมด่วน!";
+          headline.textContent = `หัวหน้าไลน์ (${rec.leaderName}) เปิดแจ้ง MO แล้ว — รอแผนก Jig / MTN เข้าตรวจสอบและแก้ไข`;
+          subtext.textContent = "เมื่อแผนก Jig / MTN รับทราบหรือดำเนินการแก้ไขเสร็จแล้ว สามารถกดยืนยันเพื่อส่งต่อ ผจก. อนุมัติปิดรอบ";
+          ctaBox.innerHTML = `
+            <button type="button" class="btn btn-warning blink-cta-btn" onclick="advanceWorkflowStep('MO_ACK')">🔧 Jig / MTN กดรับทราบงาน MO</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="advanceWorkflowStep('MGR_APPROVED')">🏆 ผจก. อนุมัติปิดรอบ</button>
+          `;
         } else {
-<!-- ... existing code ... -->
-      } else if (wfState === "MO_ACK" || wfState === 3) {
+          step3El.classList.add("current");
+          badge.className = "tag tag-fixed";
+          badge.textContent = "ขั้นตอนที่ 3: รอ ผจก. แผนกอนุมัติปิดรอบ";
+          btnMgr.disabled = false;
+
+          banner.classList.add("mgr-turn");
+          iconEl.textContent = "👔";
+          roleTag.className = "tag tag-fixed";
+          roleTag.textContent = `🔔 ถึงคิว ผจก. แผนก (${state.notifyConfig.managerName}) — รออนุมัติปิดรอบ`;
+          headline.textContent = `หัวหน้าไลน์ (${rec.leaderName}) เซ็นรับรองเรียบร้อยแล้ว`;
+          subtext.textContent = "ไม่พบความผิดปกติ เอกสารพร้อมให้ ผจก. แผนกตรวจสอบและกดอนุมัติปิดรอบ";
+          ctaBox.innerHTML = `<button type="button" class="btn btn-success blink-cta-btn" onclick="advanceWorkflowStep('MGR_APPROVED')">🏆 ผจก. กดอนุมัติปิดรอบเอกสาร</button>`;
+        }
+      } else if (wfState === "MO_ACK") {
         step1El.classList.add("done");
         step2El.classList.add("done");
         stepMoEl.classList.add("done");
         step3El.classList.add("current");
-        d1.textContent = `ตรวจและเซ็นแล้ว (${rec.inspector})`;
-        d2.textContent = `หัวหน้าไลน์เซ็นแล้ว (${rec.leaderName || "หัวหน้าไลน์"})`;
-        dMo.textContent = `Jig / MTN รับทราบเมื่อ ${rec.moAckAt || "-"}`;
-        d3.textContent = `ส่งถึง ${state.notifyConfig.managerName} แล้ว (รออนุมัติ)`;
         badge.className = "tag tag-fixed";
-        badge.textContent = "ขั้นตอนที่ 4: Jig / MTN รับทราบ MO แล้ว — ส่งถึง ผจก. รออนุมัติ";
-        btnLeader.disabled = true;
+        badge.textContent = "ขั้นตอนที่ 4: Jig / MTN รับทราบ MO แล้ว — รอ ผจก. อนุมัติปิดรอบ";
+        btnLdr.disabled = true;
         btnMo.disabled = true;
         btnMgr.disabled = false;
-      } else if (wfState === "MGR_APPROVED" || wfState === 4) {
-<!-- ... existing code ... -->
+
+        banner.classList.add("mgr-turn");
+        iconEl.textContent = "👔";
+        roleTag.className = "tag tag-fixed";
+        roleTag.textContent = `🔔 ขั้นตอนที่ 4: ถึงคิว ผจก. แผนก (${state.notifyConfig.managerName})`;
+        headline.textContent = `แผนก Jig / MTN รับทราบงาน MO แล้ว — รอ ผจก. แผนกอนุมัติปิดรอบ`;
+        subtext.textContent = "สามารถตรวจสอบรายละเอียดการซ่อมในเมนู MO Log และกดอนุมัติปิดรอบได้ทันที";
+        ctaBox.innerHTML = `<button type="button" class="btn btn-success blink-cta-btn" onclick="advanceWorkflowStep('MGR_APPROVED')">🏆 ผจก. กดอนุมัติปิดรอบเอกสาร</button>`;
+      } else if (wfState === "MGR_APPROVED") {
+        step1El.classList.add("done");
+        step2El.classList.add("done");
+        if (hasMo) stepMoEl.classList.add("done");
+        step3El.classList.add("done");
+        badge.className = "tag tag-normal";
+        badge.textContent = `✔ อนุมัติปิดรอบสมบูรณ์ (${rec.mgrApprovedAt})`;
+        btnLdr.disabled = true;
+        btnMo.disabled = true;
+        btnMgr.disabled = true;
+
+        banner.classList.add("completed");
+        iconEl.textContent = "✅";
+        roleTag.className = "tag tag-normal";
+        roleTag.textContent = "✔ เสร็จสมบูรณ์ครบทุกขั้นตอน";
+        headline.textContent = `เอกสารรอบนี้ได้รับการอนุมัติปิดรอบโดย ${state.notifyConfig.managerName} เรียบร้อยแล้ว`;
+        subtext.textContent = `ผู้ตรวจ: ${rec.inspector} | หัวหน้าไลน์: ${rec.leaderName} | เวลาอนุมัติ: ${rec.mgrApprovedAt}`;
+      }
+
+      document.getElementById("wf-desc-1").textContent = rec.submittedAt
+        ? `ตรวจโดย ${rec.inspector} (${rec.submittedAt})`
+        : "รอตรวจสอบ & เซ็นชื่อบันทึก";
+      document.getElementById("wf-desc-2").textContent = rec.leaderSignedAt
+        ? `รับรองโดย ${rec.leaderName} (${rec.leaderSignedAt})`
+        : "รอตรวจสอบ & เซ็นรับรอง";
+      document.getElementById("wf-desc-mo").textContent = rec.moAckAt
+        ? `Jig / MTN รับทราบเมื่อ ${rec.moAckAt}`
+        : "รอแผนก Jig / MTN รับทราบ MO";
+      document.getElementById("wf-desc-3").textContent = rec.mgrApprovedAt
+        ? `อนุมัติเมื่อ ${rec.mgrApprovedAt}`
+        : `ส่งถึง ${state.notifyConfig.managerName}`;
+
+      // แสดงชิปแจ้งเตือนคิวงานค้างของไลน์/กะอื่น
+      const queueStrip = document.getElementById("pending-queue-strip");
+      const pendingList = Object.values(state.records).filter(
+        (r) =>
+          r.workflowStep &&
+          r.workflowStep !== "OPERATOR_PENDING" &&
+          r.workflowStep !== "MGR_APPROVED" &&
+          !(r.line === state.currentLine && r.date === state.currentDate && r.shift === state.currentShift)
+      );
+      if (pendingList.length > 0) {
+        queueStrip.style.display = "flex";
+        queueStrip.innerHTML =
+          `<span style="font-size: 12px; font-weight: 800; color: var(--slate-700);">⏳ คิวรอดำเนินการของไลน์/กะอื่น:</span>` +
+          pendingList
+            .map(
+              (r) =>
+                `<button type="button" class="queue-chip" onclick="jumpToRecord('${r.line}', '${r.date}', '${r.shift}')">Line ${r.line} (${r.date} กะ ${r.shift})</button>`
+            )
+            .join("");
+      } else {
+        queueStrip.style.display = "none";
+      }
+    }
+
+    function jumpToRecord(lineCode, dateStr, shift) {
+      state.currentLine = lineCode;
+      state.currentDate = dateStr;
+      state.currentShift = shift;
+      persistState();
+      renderAll();
+    }
+
     function toggleLeaderMoFields(show) {
       const box = document.getElementById("ldr-mo-fields");
       if (box) box.style.display = show ? "flex" : "none";
@@ -144,16 +1913,22 @@
     function openLeaderSignModal() {
       const line = state.lines[state.currentLine];
       const rec = getCurrentRecord();
-      const presetLeader = document.getElementById("quick-leader-name-input").value.trim() || rec.leaderName || "";
+      const presetLeader =
+        document.getElementById("quick-leader-name-input").value.trim() ||
+        rec.leaderName ||
+        state.notifyConfig.defaultLeaderName ||
+        "";
 
-      let cNormal = 0, cNg = 0;
+      let cNormal = 0;
+      let cNg = 0;
       const ngItems = [];
+
       line.devices.forEach((d) => {
         const st = rec.statuses[d.id];
         if (st === "NORMAL" || st === "FIXED") cNormal++;
         else if (st === "ABNORMAL" || st === "MO_ISSUED") {
           cNg++;
-          ngItems.push(`ข้อ ${d.no}. ${d.name}${rec.notes[d.id] ? ` (${rec.notes[d.id]})` : ""}`);
+          ngItems.push(`ข้อ ${d.no}. ${d.name} (${rec.notes[d.id] || "พบความผิดปกติ"})`);
         }
       });
 
@@ -175,8 +1950,7 @@
       }
 
       clearLeaderSignaturePad();
-      const modal = document.getElementById("leader-sign-modal");
-      if (modal) modal.classList.add("open");
+      document.getElementById("leader-sign-modal").classList.add("open");
     }
 
     function closeLeaderSignModal() {
@@ -186,7 +1960,7 @@
     function confirmLeaderSignOff() {
       const leaderName = document.getElementById("ldr-modal-name").value.trim();
       if (!leaderName) {
-        showToast("กรุณาระบุชื่อหัวหน้าไลน์ / หัวหน้ากลุ่ม", "error");
+        showToast("กรุณาระบุชื่อหัวหน้าไลน์ / หัวหน้ากลุ่มก่อนยืนยัน", "error");
         document.getElementById("ldr-modal-name").focus();
         return;
       }
@@ -194,7 +1968,7 @@
       const line = state.lines[state.currentLine];
       const rec = getCurrentRecord();
       const hasNg = hasMoAlertInRecord(rec);
-      const shouldOpenMo = hasNg && document.getElementById("ldr-open-mo-check")?.checked;
+      const shouldOpenMo = hasNg && document.getElementById("ldr-open-mo-check").checked;
 
       let moNo = "";
       let moTarget = "Jig / MTN (Maintenance)";
@@ -223,30 +1997,19 @@
             const oldCause = rec.notes[d.id] || "พบความผิดปกติหน้าไลน์";
             rec.notes[d.id] = `${moNo} (${moRemark || oldCause})`;
 
-            const existingLog = state.moLogs.find(
-              (m) => m.line === line.code && m.date === state.currentDate && m.shift === state.currentShift && m.deviceId === d.id
-            );
-            if (existingLog) {
-              existingLog.status = "MO_ISSUED";
-              existingLog.moNumber = moNo;
-              existingLog.responsible = moTarget;
-              if (moRemark) existingLog.action = moRemark;
-            } else {
-              state.moLogs.unshift({
-                id: "MO-LOG-" + Date.now().toString().slice(-5),
-                date: state.currentDate,
-                shift: state.currentShift,
-                line: line.code,
-                deviceId: d.id,
-                deviceName: d.name,
-                cause: oldCause,
-                action: moRemark || "หัวหน้าไลน์เปิดใบแจ้งซ่อม MO ถึง " + moTarget,
-                moNumber: moNo,
-                responsible: moTarget,
-                dueDate: state.currentDate,
-                status: "MO_ISSUED"
-              });
-            }
+            state.moLogs.unshift({
+              id: `mo-${Date.now()}-${d.id}`,
+              date: state.currentDate,
+              shift: state.currentShift,
+              line: line.code,
+              deviceId: d.id,
+              deviceName: d.name,
+              cause: oldCause,
+              action: moRemark || `หัวหน้าไลน์เปิดใบแจ้งซ่อม MO ถึง ${moTarget}`,
+              moNumber: moNo,
+              responsible: moTarget,
+              status: "MO_ISSUED"
+            });
           }
         });
       }
@@ -256,20 +2019,16 @@
       rec.leaderSignatureData = ldrCanvas.toDataURL("image/png");
       rec.workflowStep = "LEADER_SIGNED";
 
-      document.getElementById("quick-leader-name-input").value = leaderName;
-
       persistState();
       closeLeaderSignModal();
       renderAll();
       playAlertChime();
 
       if (shouldOpenMo) {
-        showToast(`🚨 หัวหน้าไลน์เปิดใบแจ้งซ่อม ${moNo} และเด้งแจ้งเตือนหา ${moTarget} เรียบร้อยแล้ว!`, "warning");
+        showToast(`🚨 หัวหน้าไลน์เปิดแจ้งซ่อม ${moNo} และเด้งแจ้งเตือนหา ${moTarget} เรียบร้อยแล้ว!`, "warning");
       } else {
-        showToast(`หัวหน้าไลน์ (${leaderName}) เซ็นรับรองแล้ว! สถานะบนเว็บเปลี่ยนเป็นคิว ผจก. แผนกทันที`, "success");
+        showToast(`✅ หัวหน้าไลน์ (${leaderName}) เซ็นรับรองแล้ว! สถานะเปลี่ยนเป็นคิว ผจก. แผนกทันที`, "success");
       }
-
-      triggerManagerNotification(line, record);
     }
 
     function advanceWorkflowStep(targetState) {
@@ -279,6 +2038,532 @@
         rec.workflowStep = "MO_ACK";
         rec.moAckAt = nowStr;
         playAlertChime();
-        showToast("แผนก Jig / MTN รับทราบงาน MO เรียบร้อยแล้ว — ส่งต่อคิว ผจก. แผนก", "success");
+        showToast("🔧 แผนก Jig / MTN รับทราบงาน MO เรียบร้อยแล้ว — ส่งต่อคิว ผจก. แผนก", "success");
       } else if (targetState === "MGR_APPROVED") {
-<!-- ... existing code ... -->
+        rec.workflowStep = "MGR_APPROVED";
+        rec.mgrApprovedAt = nowStr;
+        showToast(`🏆 ผจก. แผนก (${state.notifyConfig.managerName}) อนุมัติปิดรอบเรียบร้อยแล้ว!`, "success");
+      }
+      persistState();
+      renderAll();
+    }
+
+    /* =========================================================================
+       VIEW 2: NG PARETO ANALYSIS & MO LOG
+       ========================================================================= */
+    function renderMoView() {
+      const paretoBox = document.getElementById("ng-pareto-container");
+      const tbody = document.getElementById("mo-log-tbody");
+
+      // วิเคราะห์สถิติอุปกรณ์ที่พบปัญหา NG/MO
+      const freqMap = {};
+      state.moLogs.forEach((m) => {
+        const key = `${m.line} : ${m.deviceName}`;
+        freqMap[key] = (freqMap[key] || 0) + 1;
+      });
+
+      const entries = Object.entries(freqMap).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        paretoBox.innerHTML = `<div style="font-size: 13px; color: var(--slate-500);">ยังไม่มีประวัติการเปิดแจ้งซ่อม MO / NG ในระบบ</div>`;
+      } else {
+        const maxVal = entries[0][1];
+        paretoBox.innerHTML = entries
+          .map(([label, count]) => {
+            const pct = Math.round((count / maxVal) * 100);
+            return `
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 3px;">
+                  <span>${escapeHtml(label)}</span>
+                  <span style="color: var(--red-600);">${count} ครั้ง</span>
+                </div>
+                <div style="width: 100%; height: 10px; background: var(--slate-100); border-radius: 999px; overflow: hidden;">
+                  <div style="width: ${pct}%; height: 100%; background: var(--red-600);"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      if (state.moLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--slate-500);">ไม่มีรายการแจ้งซ่อม MO ค้างในระบบ</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.moLogs
+        .map(
+          (m) => `
+          <tr>
+            <td>${escapeHtml(m.date)} (กะ ${escapeHtml(m.shift)})</td>
+            <td><strong>Line ${escapeHtml(m.line)}</strong></td>
+            <td>${escapeHtml(m.deviceName)}</td>
+            <td><span class="tag tag-mo">${escapeHtml(m.moNumber)}</span></td>
+            <td>${escapeHtml(m.cause)}</td>
+            <td>${escapeHtml(m.responsible)}</td>
+            <td>${m.status === "FIXED" ? `<span class="tag tag-fixed">✅ ซ่อมเสร็จแล้ว</span>` : `<span class="tag tag-abnormal">🔧 กำลังดำเนินการ</span>`}</td>
+            <td>
+              ${m.status !== "FIXED" ? `<button type="button" class="btn btn-success btn-sm" onclick="closeMoItem('${m.id}')">✅ ปิดงานซ่อม</button>` : "-"}
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function closeMoItem(moId) {
+      const item = state.moLogs.find((m) => m.id === moId);
+      if (!item) return;
+      item.status = "FIXED";
+      const rec = state.records[getRecordKey(item.line, item.date, item.shift)];
+      if (rec && rec.statuses[item.deviceId]) {
+        rec.statuses[item.deviceId] = "FIXED";
+      }
+      persistState();
+      renderMoView();
+      renderAll();
+      showToast(`ปิดงานซ่อม ${item.moNumber} เรียบร้อยแล้ว`, "success");
+    }
+
+    /* =========================================================================
+       VIEW 3: MONTHLY AUDIT MATRIX (1-31 แยกกะ 01 และ 02 เหมือนต้นฉบับ)
+       ========================================================================= */
+    function renderAuditMatrix() {
+      const lineSel = document.getElementById("audit-line-select");
+      const prevVal = lineSel.value;
+      lineSel.innerHTML = Object.values(state.lines)
+        .map((l) => `<option value="${escapeHtml(l.code)}">${escapeHtml(l.name)}</option>`)
+        .join("");
+      lineSel.value = prevVal && state.lines[prevVal] ? prevVal : state.currentLine;
+
+      const monthInput = document.getElementById("audit-month-input");
+      if (!monthInput.value) monthInput.value = state.currentDate.slice(0, 7);
+
+      const lineCode = lineSel.value;
+      const ym = monthInput.value;
+      const line = state.lines[lineCode];
+      const table = document.getElementById("audit-matrix-table");
+
+      // หัวเอกสาร Audit มาตรฐานโรงงาน
+      document.getElementById("audit-doc-header").innerHTML = `
+        <div>
+          <div style="font-size: 14.5px; font-weight: 800; color: var(--navy-900);">แบบฟอร์มบันทึกการตรวจสอบ Pokayoke ประจำวัน (E-Pokayoke Check Sheet)</div>
+          <div style="font-size: 12.5px; color: var(--slate-600); margin-top: 2px;">
+            <strong>ไลน์ผลิต:</strong> ${escapeHtml(line.name)} | <strong>แผนก:</strong> ${escapeHtml(line.dept)} | <strong>ประจำเดือน:</strong> ${escapeHtml(ym)}
+          </div>
+        </div>
+        <div style="text-align: right; font-size: 12px; color: var(--slate-600);">
+          <div><strong>Doc No:</strong> FM-PD4-PKY-001</div>
+          <div><strong>ผจก. ผู้อนุมัติ:</strong> ${escapeHtml(state.notifyConfig.managerName)}</div>
+        </div>
+      `;
+
+      let headerDays = "";
+      for (let d = 1; d <= 31; d++) {
+        headerDays += `<th class="matrix-cell">${d}</th>`;
+      }
+
+      const formatSym = (st) => {
+        if (st === "NORMAL") return `<span style="color: var(--green-600);">O</span>`;
+        if (st === "ABNORMAL") return `<span style="color: var(--red-600);">X</span>`;
+        if (st === "MO_ISSUED") return `<span style="color: var(--amber-600);">△</span>`;
+        if (st === "FIXED") return `<span style="color: var(--teal-600);">✔</span>`;
+        return `<span style="color: var(--slate-300);">-</span>`;
+      };
+
+      // แสดงแยก 2 บรรทัดต่ออุปกรณ์ (กะ 01 และ กะ 02) พร้อมรายละเอียดการตรวจ เหมือนใบ Audit จริง
+      const rowsHtml = line.devices
+        .map((dev) => {
+          let cells01 = "";
+          let cells02 = "";
+          for (let d = 1; d <= 31; d++) {
+            const dayStr = `${ym}-${String(d).padStart(2, "0")}`;
+            const rec01 = state.records[getRecordKey(lineCode, dayStr, "01")];
+            const rec02 = state.records[getRecordKey(lineCode, dayStr, "02")];
+            const st01 = rec01 && rec01.statuses ? rec01.statuses[dev.id] : "";
+            const st02 = rec02 && rec02.statuses ? rec02.statuses[dev.id] : "";
+            cells01 += `<td class="matrix-cell">${formatSym(st01)}</td>`;
+            cells02 += `<td class="matrix-cell">${formatSym(st02)}</td>`;
+          }
+
+          return `
+            <tr>
+              <td rowspan="2" style="text-align: center; font-weight: 800; border-right: 1px solid var(--slate-200);">${dev.no}</td>
+              <td rowspan="2" style="min-width: 190px; border-right: 1px solid var(--slate-200);">
+                <strong>${escapeHtml(dev.name)}</strong>
+                <div style="font-size: 11px; color: var(--slate-500); margin-top: 2px;">${escapeHtml(dev.desc)}</div>
+              </td>
+              <td style="text-align: center; font-weight: 800; font-size: 11px; background: #eff6ff; color: var(--blue-700); border-right: 1px solid var(--slate-200);">กะ 01</td>
+              ${cells01}
+            </tr>
+            <tr>
+              <td style="text-align: center; font-weight: 800; font-size: 11px; background: #fef3c7; color: #92400e; border-right: 1px solid var(--slate-200);">กะ 02</td>
+              ${cells02}
+            </tr>
+          `;
+        })
+        .join("");
+
+      // แถวสรุปผู้ตรวจ (Operator) และหัวหน้าไลน์ (Line Leader) รายวันด้านล่างตาราง Audit
+      let opSignCells01 = "", opSignCells02 = "", ldrSignCells = "";
+      for (let d = 1; d <= 31; d++) {
+        const dayStr = `${ym}-${String(d).padStart(2, "0")}`;
+        const r01 = state.records[getRecordKey(lineCode, dayStr, "01")];
+        const r02 = state.records[getRecordKey(lineCode, dayStr, "02")];
+        opSignCells01 += `<td class="matrix-cell" style="font-size: 9.5px; writing-mode: vertical-rl; height: 48px;">${r01 && r01.inspector ? escapeHtml(r01.inspector.slice(0, 8)) : "-"}</td>`;
+        opSignCells02 += `<td class="matrix-cell" style="font-size: 9.5px; writing-mode: vertical-rl; height: 48px;">${r02 && r02.inspector ? escapeHtml(r02.inspector.slice(0, 8)) : "-"}</td>`;
+        const ldr = (r01 && r01.leaderName) || (r02 && r02.leaderName) || "-";
+        ldrSignCells += `<td class="matrix-cell" style="font-size: 9.5px; writing-mode: vertical-rl; height: 48px; color: var(--blue-700);">${ldr !== "-" ? escapeHtml(ldr.slice(0, 8)) : "-"}</td>`;
+      }
+
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th style="width: 40px; text-align: center;">ข้อ</th>
+            <th style="min-width: 190px;">อุปกรณ์ Pokayoke / วิธีการตรวจ</th>
+            <th style="width: 48px; text-align: center;">กะ</th>
+            ${headerDays}
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr style="background: var(--slate-50);">
+            <td colspan="2" style="font-weight: 800; font-size: 12px;">ลงชื่อผู้ตรวจ (Operator)</td>
+            <td style="text-align: center; font-size: 11px; font-weight: 800; color: var(--blue-700);">กะ 01</td>
+            ${opSignCells01}
+          </tr>
+          <tr style="background: var(--slate-50);">
+            <td colspan="2" style="font-weight: 800; font-size: 12px;">ลงชื่อผู้ตรวจ (Operator)</td>
+            <td style="text-align: center; font-size: 11px; font-weight: 800; color: #92400e;">กะ 02</td>
+            ${opSignCells02}
+          </tr>
+          <tr style="background: var(--blue-50);">
+            <td colspan="2" style="font-weight: 800; font-size: 12px; color: var(--blue-700);">หัวหน้าไลน์รับรอง (Line Leader)</td>
+            <td style="text-align: center; font-size: 11px; font-weight: 800;">ทุกกะ</td>
+            ${ldrSignCells}
+          </tr>
+        </tbody>
+      `;
+
+      const rec = getCurrentRecord();
+      document.getElementById("audit-signoff-summary").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">1. ลายเซ็นพนักงานผู้ตรวจ (${state.currentDate} กะ ${state.currentShift})</div>
+          ${rec.signatureData ? `<img src="${rec.signatureData}" style="height: 55px; margin-top: 6px;" />` : `<div style="font-size: 12px; color: var(--slate-500); margin-top: 6px;">ยังไม่เซ็นชื่อ</div>`}
+          <div style="font-size: 12.5px; font-weight: 700; margin-top: 4px;">${escapeHtml(rec.inspector || "-")}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">2. ลายเซ็นหัวหน้าไลน์รับรอง</div>
+          ${rec.leaderSignatureData ? `<img src="${rec.leaderSignatureData}" style="height: 55px; margin-top: 6px;" />` : `<div style="font-size: 12px; color: var(--slate-500); margin-top: 6px;">ยังไม่เซ็นรับรอง</div>`}
+          <div style="font-size: 12.5px; font-weight: 700; margin-top: 4px;">${escapeHtml(rec.leaderName || "-")}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">3. การอนุมัติของ ผจก. แผนก</div>
+          <div style="font-size: 14px; font-weight: 800; color: ${rec.workflowStep === "MGR_APPROVED" ? "var(--green-600)" : "var(--amber-600)"}; margin-top: 12px;">
+            ${rec.workflowStep === "MGR_APPROVED" ? `✔ อนุมัติแล้ว (${rec.mgrApprovedAt})` : "⏳ รอการอนุมัติปิดรอบ"}
+          </div>
+          <div style="font-size: 12.5px; font-weight: 700; margin-top: 6px;">${escapeHtml(state.notifyConfig.managerName)}</div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       VIEW 4 & 5: LINE MASTER & SETTINGS
+       ========================================================================= */
+    function renderLineMasterView() {
+      const container = document.getElementById("line-master-container");
+      container.innerHTML = Object.values(state.lines)
+        .map(
+          (line) => `
+          <div style="border: 1px solid var(--slate-200); border-radius: 10px; padding: 14px; background: var(--slate-50);">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+              <div>
+                <strong style="font-size: 15px;">${escapeHtml(line.name)}</strong>
+                <span style="font-size: 12px; color: var(--slate-500); margin-left: 8px;">(รหัส: ${escapeHtml(line.code)} | ${escapeHtml(line.dept)})</span>
+              </div>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="state.currentLine='${line.code}'; openQuickItemModal();">➕ เพิ่มอุปกรณ์</button>
+                <button type="button" class="btn btn-outline btn-sm" style="color: var(--red-600); border-color: var(--red-border);" onclick="deleteProductionLine('${line.code}')">🗑️ ลบไลน์นี้</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="background: #fff;">
+              <table>
+                <thead><tr><th>ข้อ</th><th>ชื่ออุปกรณ์ Pokayoke</th><th>วิธีตรวจสอบ</th><th>ลบ</th></tr></thead>
+                <tbody>
+                  ${line.devices
+                    .map(
+                      (d) => `
+                    <tr>
+                      <td>${d.no}</td>
+                      <td><strong>${escapeHtml(d.name)}</strong></td>
+                      <td>${escapeHtml(d.desc)}</td>
+                      <td><button type="button" class="btn btn-outline btn-sm" onclick="deleteDeviceFromLine('${line.code}', '${d.id}')">🗑️</button></td>
+                    </tr>
+                  `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function deleteDeviceFromLine(lineCode, devId) {
+      const line = state.lines[lineCode];
+      if (!line || line.devices.length <= 1) {
+        showToast("ต้องมีรายการตรวจอย่างน้อย 1 รายการในไลน์ผลิต", "error");
+        return;
+      }
+      line.devices = line.devices.filter((d) => d.id !== devId).map((d, idx) => ({ ...d, no: idx + 1 }));
+      persistState();
+      renderLineMasterView();
+      renderAll();
+      showToast("ลบรายการอุปกรณ์เรียบร้อยแล้ว", "success");
+    }
+
+    function openLineModal() {
+      document.getElementById("new-line-code").value = "";
+      document.getElementById("new-line-name").value = "";
+      document.getElementById("line-modal").classList.add("open");
+    }
+    function closeLineModal() {
+      document.getElementById("line-modal").classList.remove("open");
+    }
+    function deleteProductionLine(lineCode) {
+      if (Object.keys(state.lines).length <= 1) {
+        showToast("ต้องมีไลน์ผลิตอย่างน้อย 1 ไลน์ในระบบ", "error");
+        return;
+      }
+      const lineName = state.lines[lineCode] ? state.lines[lineCode].name : lineCode;
+      delete state.lines[lineCode];
+      if (state.currentLine === lineCode) {
+        state.currentLine = Object.keys(state.lines)[0];
+      }
+      persistState();
+      renderAll();
+      renderLineMasterView();
+      showToast(`ลบไลน์ผลิต ${lineName} เรียบร้อยแล้ว`, "success");
+    }
+    function saveNewLine() {
+      const code = document.getElementById("new-line-code").value.trim();
+      const name = document.getElementById("new-line-name").value.trim();
+      const dept = document.getElementById("new-line-dept").value.trim() || "Production Dept. 4";
+      const tpl = document.getElementById("new-line-template").value;
+      if (!code || !name) {
+        showToast("กรุณากรอกรหัสไลน์และชื่อไลน์ผลิต", "error");
+        return;
+      }
+      if (state.lines[code]) {
+        showToast(`รหัสไลน์ "${code}" มีอยู่ในระบบแล้ว กรุณาใช้รหัสอื่น`, "error");
+        return;
+      }
+
+      let initialDevices = [];
+      if (tpl === "copy_current" && state.lines[state.currentLine]) {
+        initialDevices = state.lines[state.currentLine].devices.map((d, idx) => ({
+          id: `d${code}-${idx + 1}`,
+          no: idx + 1,
+          name: d.name,
+          desc: d.desc,
+          freq: d.freq
+        }));
+      } else if (tpl === "standard") {
+        initialDevices = [
+          { id: `d${code}-1`, no: 1, name: "Sensor ตรวจสอบทิศทาง / ตำแหน่งชิ้นงาน (PK-01)", desc: "ทดสอบใส่ชิ้นงานผิดด้าน เครื่องต้องล็อกและไฟแดงติด", freq: "ก่อนเริ่มงาน / กะ" },
+          { id: `d${code}-2`, no: 2, name: "Jig Pin ป้องกันใส่สลับรุ่น Model (PK-02)", desc: "ทดลองนำชิ้นงานต่างรุ่นวางบน Jig ต้องลงไม่สนิท", freq: "ก่อนเริ่มงาน / กะ" },
+          { id: `d${code}-3`, no: 3, name: "Torque / Counter นับจำนวนจุดประกอบ (PK-03)", desc: "ประกอบไม่ครบจำนวน ระบบต้องล็อกไม่ปล่อยงานออก", freq: "ก่อนเริ่มงาน / กะ" },
+          { id: `d${code}-4`, no: 4, name: "Safety Sensor / ม่านแสงนิรภัย (PK-04)", desc: "ทดสอบบังเซ็นเซอร์ขณะเครื่องทำงาน เครื่องต้องหยุดทันที", freq: "ก่อนเริ่มงาน / กะ" }
+        ];
+      } else {
+        initialDevices = [
+          { id: `d${code}-1`, no: 1, name: "Sensor ตรวจสอบชิ้นงานหลัก (PK-01)", desc: "ทดสอบใส่ชิ้นงานผิดตำแหน่ง ระบบต้องแจ้งเตือน", freq: "ก่อนเริ่มงาน / กะ" }
+        ];
+      }
+
+      state.lines[code] = {
+        code,
+        name,
+        dept,
+        devices: initialDevices
+      };
+      state.currentLine = code;
+      persistState();
+      closeLineModal();
+      renderAll();
+      renderLineMasterView();
+      showToast(`สร้างไลน์ผลิต "${name}" และสลับไปยังไลน์ใหม่เรียบร้อยแล้ว`, "success");
+    }
+
+    function openQuickItemModal() {
+      document.getElementById("qi-name").value = "";
+      document.getElementById("qi-desc").value = "";
+      document.getElementById("quick-item-modal").classList.add("open");
+    }
+    function closeQuickItemModal() {
+      document.getElementById("quick-item-modal").classList.remove("open");
+    }
+    function saveQuickItem() {
+      const name = document.getElementById("qi-name").value.trim();
+      const desc = document.getElementById("qi-desc").value.trim();
+      const freq = document.getElementById("qi-freq").value;
+      if (!name || !desc) {
+        showToast("กรุณากรอกชื่ออุปกรณ์และรายละเอียดการทำงาน", "error");
+        return;
+      }
+      const line = state.lines[state.currentLine];
+      line.devices.push({
+        id: `d${line.code}-${Date.now().toString().slice(-4)}`,
+        no: line.devices.length + 1,
+        name,
+        desc,
+        freq
+      });
+      persistState();
+      closeQuickItemModal();
+      renderAll();
+      renderLineMasterView();
+      showToast("เพิ่มรายการตรวจ Pokayoke เรียบร้อยแล้ว", "success");
+    }
+
+    function renderSettingsView() {
+      document.getElementById("cfg-mgr-name").value = state.notifyConfig.managerName || "";
+      document.getElementById("cfg-default-leader").value = state.notifyConfig.defaultLeaderName || "";
+    }
+
+    function saveQuickManagerName(val) {
+      if (val.trim()) {
+        state.notifyConfig.managerName = val.trim();
+        persistState();
+        renderAll();
+      }
+    }
+
+    function saveManagerConfig() {
+      const mgr = document.getElementById("cfg-mgr-name").value.trim();
+      const ldr = document.getElementById("cfg-default-leader").value.trim();
+      if (mgr) state.notifyConfig.managerName = mgr;
+      state.notifyConfig.defaultLeaderName = ldr;
+      persistState();
+      renderAll();
+      showToast("บันทึกการตั้งค่า ผจก. และหัวหน้าไลน์เรียบร้อยแล้ว", "success");
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `smart-epokayoke-backup-${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && imported.lines) {
+            state = imported;
+            persistState();
+            renderAll();
+            showToast("นำเข้าข้อมูลสำรองเรียบร้อยแล้ว", "success");
+          }
+        } catch (err) {
+          showToast("ไฟล์สำรองข้อมูลไม่ถูกต้อง", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       SIGNATURE PAD INITIALIZATION (OPERATOR & LINE LEADER)
+       ========================================================================= */
+    function setupCanvasPad(canvasId, setDrawingFn, setSignedFn) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext("2d");
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#0f172a";
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * canvas.width,
+          y: ((clientY - rect.top) / rect.height) * canvas.height
+        };
+      }
+
+      function start(e) {
+        e.preventDefault();
+        setDrawingFn(true);
+        setSignedFn(true);
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      }
+
+      function move(e) {
+        if (!setDrawingFn()) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      }
+
+      function end() {
+        setDrawingFn(false);
+      }
+
+      canvas.addEventListener("mousedown", start);
+      canvas.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", end);
+      canvas.addEventListener("touchstart", start, { passive: false });
+      canvas.addEventListener("touchmove", move, { passive: false });
+      window.addEventListener("touchend", end);
+
+      return { canvas, ctx };
+    }
+
+    function clearSignaturePad() {
+      if (opCtx && opCanvas) {
+        opCtx.clearRect(0, 0, opCanvas.width, opCanvas.height);
+        hasSignedOp = false;
+      }
+    }
+
+    function clearLeaderSignaturePad() {
+      if (ldrCtx && ldrCanvas) {
+        ldrCtx.clearRect(0, 0, ldrCanvas.width, ldrCanvas.height);
+        hasSignedLdr = false;
+      }
+    }
+
+    window.onload = function () {
+      const opPad = setupCanvasPad(
+        "signature-canvas",
+        (val) => (val === undefined ? isDrawingOp : (isDrawingOp = val)),
+        (val) => (hasSignedOp = val)
+      );
+      opCanvas = opPad.canvas;
+      opCtx = opPad.ctx;
+
+      const ldrPad = setupCanvasPad(
+        "leader-signature-canvas",
+        (val) => (val === undefined ? isDrawingLdr : (isDrawingLdr = val)),
+        (val) => (hasSignedLdr = val)
+      );
+      ldrCanvas = ldrPad.canvas;
+      ldrCtx = ldrPad.ctx;
+
+      renderAll();
+    };
+  </script>
+</body>
+</html>
